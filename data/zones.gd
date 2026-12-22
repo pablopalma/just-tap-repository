@@ -26,7 +26,7 @@ const PENDING := {
 	7: "la marea baja y deja ver algo enterrado",
 	8: "soltar: la barrera que solo cae si no la tocas",
 	9: "historia 3",
-	11: "el sol sale · historia 4",
+	11: "historia 4",
 	12: "el puntito vuelve al Padre",
 }
 

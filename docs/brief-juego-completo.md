@@ -71,7 +71,7 @@ El juego completo ya corre de la barrera 1 a la **120**, con los 12 capítulos d
 | Hacia dónde corre la línea | `Main.ZONE_ANGLE` | Estrella baja (180°), Alba y Luz suben |
 | Tono, tempo y acordes | `data/zones.gd` | Noche en menor (i VI iv v), Alba en mayor (I V vi IV) |
 | Los temas | `Songs.ZONE_TRACKS` | caps. 1–4 con su tema; **cap. 9 con *What Breaks, Returns*** y **cap. 10 con *Before the Vastness***; el resto, la música generada hasta que lleguen los temas verde, azul y final |
-| Lo que falta al final de cada capítulo | `Zones.PENDING` | en las builds de desarrollo, un "falta: …" sobre la última barrera (la historia 2, la historia 3, el sol…) |
+| Lo que falta al final de cada capítulo | `Zones.PENDING` | en las builds de desarrollo, un "falta: …" sobre la última barrera (la historia 2, la historia 3, la historia 4…) |
 | Recorrer los 12 de una | `tools/skeleton_test.tscn` | salta al final de cada capítulo, lo rompe y anota cómo queda el siguiente; termina en el final del juego |
 
 - Las formas de línea nuevas (bucle, marea, malla, grietas, agujero, saltos, convergencia) todavía no están: los capítulos 6–12 usan la línea normal con sus estrellas y ramas.
@@ -120,7 +120,7 @@ Colores: gris (1–2), rojo (3–4), verde (5–6), azul (7–8), **tinta** (9),
 | 8 | **Cielo** | 71–80 | azul · luz | soltar | barreras que se disuelven si las dejas 📝; **la malla del espacio-tiempo** que se hunde bajo el peso de la luz, sin agujero, bajo el cielo azul 🧪 | tema azul (reutilizado) | **soltar**: la barrera que solo cae si no la tocas 📝 | no todo se pelea; se respira |
 | 9 | **Noche** | 81–90 | **tinta · oscuro** | miedo, quiebre | **el monumento**: la luz sube por la Madre de piedra arrodillada y la agrieta ✅ | *What Breaks, Returns* ✅ | **la Madre** se parte, se rearma de pie con las grietas en oro y le habla a la luz ✅ + **historia 3** 💡 | caerse está permitido; lo roto también guarda luz |
 | 10 | **Estrella** | 91–100 | noche estrellada → oro · **oscuro lindo** | rendirse a la luz | **el agujero negro**: la malla con un agujero colosal que se acerca ✅; **la órbita**: la espiral hacia abajo, con el agujero en el fondo ✅ | *Before the Vastness* ✅ | **la caída al agujero** hasta la luz blanca ✅: **el ave de estrellas despierta** y te lleva ✅ | dejarse llevar |
-| 11 | **Alba** | 101–110 | amarillo · luz | renacer | **los saltos**: subir de barrera en barrera tocando en el pulso 💡; líneas espejadas, al revés 💡 | tema final (primera parte) | el sol sale 💡 + **historia 4** 💡 | levantarse otra vez |
+| 11 | **Alba** | 101–110 | amarillo · luz | renacer | **los saltos**: subir de piedra en piedra, un salto por nota acertada ✅; líneas espejadas, al revés 💡 | tema final (primera parte) | **el sol sale** ✅ + **historia 4** 💡 | levantarse otra vez |
 | 12 | **Luz** | 111–120 | amarillo · luz | calidez, volver a casa | **la convergencia**: todas las formas juntas 💡; el coloso (120) 📝 | tema final 💡 + la carta ✅ | **el puntito vuelve al Padre**, al todo 💡 | estás en casa |
 
 ---
@@ -150,7 +150,14 @@ Los dos son la misma familia de experiencia: la luz se mueve sola con la música
     - **La duración:** frases largas propias del capítulo (de 4 a 6 compases): unos 3 min y medio tocando todo bien, más la caída; con errores, más.
     - El prototipo de F1 (`tools/spacetime.tscn`) usa la misma vista; `tools/hole_test.tscn` juega el capítulo solo y lo graba (`-- 97` empieza en la órbita).
   - **Falta:** escucharlo con la música y ajustar; un sonido propio para el ave al despertar.
-- **Capítulo 11, Alba: los saltos hacia arriba.** Del fondo de la espiral, la luz sale y sube: un toque a tiempo la impulsa a la barrera siguiente; si no, se frena ahí hasta acertar. De costado, de abajo hacia arriba, en zigzag. Es levantarse. 💡
+- **Capítulo 11, Alba: los saltos hacia arriba.** Del fondo de la espiral, la luz sale y sube: un toque a tiempo la impulsa a la piedra siguiente; si no, se queda ahí hasta acertar. De abajo hacia arriba, en zigzag. Es levantarse. ✅
+  - **En el juego (22/12/2026):** `scripts/world/dawn_view.gd` (`DawnView`) y `shaders/dawn_sky.gdshader`.
+    - **101–110, los saltos:** al entrar al capítulo la vista cubre el mundo: el cielo de noche con estrellas, colinas al pie y piedras flotantes que suben en zigzag. La luz **no avanza sola**: cada nota acertada es un salto a la piedra siguiente (la variante "avanzar con el pulso" de `docs/pendientes.md`). Las notas que vienen están sobre las piedras de arriba, cada una con un anillo que se cierra cuando llega su pulso; una nota larga es un hilo de luz que sube desde su piedra. Una nota fallada no salta: vuelve en la vuelta siguiente de la frase.
+    - **El amanecer:** con cada barrera la noche se aclara (violeta, rosa, oro, el celeste de la mañana), las estrellas se apagan y el sol sube detrás de las colinas; la piedra de cada barrera rota es más grande y suena con un anillo dorado.
+    - **Al romper la 110:** la luz da tres saltos sola, el sol sale entero, se abren sus rayos, la luz sube hacia él y todo se vuelve dorado hasta un blanco cálido (unos 11 s). De ahí sale la zambullida en Luz.
+    - **La duración:** con las frases normales, alrededor de 1 min tocando todo bien, más el amanecer.
+    - `tools/dawn_test.tscn` juega el capítulo solo y lo graba (`-- 108` empieza cerca del final).
+  - **Falta:** la historia 4; el tema final; las líneas espejadas; quizás frases más largas.
 
 **Bajar para después subir:** el punto más hondo del viaje queda en el medio, y los dos tramos se responden. Además, como se tocan en el pulso, son de lo más **distinto** del juego: rompen la rutina justo antes del final, cuando más hace falta.
 

@@ -109,6 +109,11 @@ var monument: MonumentView
 var _monument_host: CanvasLayer
 var _monument_box: SubViewportContainer
 var _monument_end := false
+## Alba's chapter: the jumps up into the dawn, one stone for every note caught, the sun coming up with
+## the barriers; breaking the last, the sunrise (scripts/world/dawn_view.gd).
+const DAWN_ZONE := 11
+var dawn: DawnView
+var _dawn_end := false
 var _hole_fall := false
 var _hole_colour := -1      # the colour that comes back at the chapter's end waits for the white
 const NOW_START := 1.6  # seconds of bars and silence before the first hit
@@ -239,7 +244,9 @@ func _build() -> void:
 			if hole:
 				hole.tap(true)
 			if monument:
-				monument.tap(true))
+				monument.tap(true)
+			if dawn:
+				dawn.jump())
 	spark.tip = tip
 	spark.visible = false
 	spark.landed.connect(_on_spark_landed)
@@ -641,8 +648,9 @@ func _process(delta: float) -> void:
 			and (warmup == null or warmup.phase == 1) and prologue == null and _pano <= 0.0
 		phrase_line.lesson = warmup != null and warmup.phase == 1
 		phrase_line.owns_air = warmup == null and prologue == null and not BuildFlags.is_dark(GameState.stage) \
-			and not GameState.finished and not _hole_fall and not _monument_end   # the cinematics have the theme
+			and not GameState.finished and not _hole_fall and not _monument_end and not _dawn_end   # the cinematics have the theme
 	_tend_monument(delta)
+	_tend_dawn(delta)
 	_tend_hole(delta)
 	inline_tree.active = not BuildFlags.PHRASES and tree_inline and GameState.running and not GameState.finished \
 		and mode == Mode.PLAY and not _cine and not _now and _pano <= 0.0 and not droste.is_playing() \
@@ -878,10 +886,7 @@ func _tend_monument(delta: float) -> void:
 
 ## How far up her: the chapter's barriers broken, and the notes of this one's phrase.
 func _monument_climb() -> float:
-	var k := float(GameState.stage - (MONUMENT_ZONE - 1) * 10 - 1)
-	if phrase_line and phrase_line._need > 0 and phrase_line._stage == GameState.stage:
-		k += float(phrase_line._hits) / phrase_line._need
-	return clampf(k / 10.0, 0.0, 1.0)
+	return _chapter_k(MONUMENT_ZONE)
 
 
 ## The chapter's last barrier broken: up to the crown, and she breaks on the theme's climax. The game
@@ -916,6 +921,66 @@ func _drop_monument() -> void:
 	_monument_host = null
 	_monument_box = null
 	monument = null
+
+
+# --- The dawn (chapter 11) ----------------------------------------------------
+
+## The dawn comes in once the dive into its chapter is over and goes when the game leaves it (a jump);
+## while it is there every note caught is a jump up, and the sun comes up with the barriers.
+func _tend_dawn(delta: float) -> void:
+	if _dawn_end:
+		return
+	var want: bool = Zones.of(GameState.stage) == DAWN_ZONE and GameState.running and not GameState.finished 		and not droste.is_playing() and mode != Mode.INTRO and hole == null
+	if want and dawn == null:
+		dawn = DawnView.new()
+		dawn.layer = HOLE_LAYER
+		dawn.dawn = _chapter_k(DAWN_ZONE)
+		dawn.risen.connect(_on_dawn_risen)
+		if phrase_line:
+			dawn.notes = phrase_line.upcoming
+		add_child(dawn)
+	if dawn == null:
+		return
+	dawn.shown = move_toward(dawn.shown, 1.0 if want else 0.0, delta / HOLE_FADE)
+	if want:
+		dawn.dawn = _chapter_k(DAWN_ZONE)
+	elif dawn.shown <= 0.0:
+		_drop_dawn()
+
+
+## How far into a chapter: its barriers broken, and the notes of this one's phrase (0..1).
+func _chapter_k(z: int) -> float:
+	var k := float(GameState.stage - (z - 1) * 10 - 1)
+	if phrase_line and phrase_line._need > 0 and phrase_line._stage == GameState.stage:
+		k += float(phrase_line._hits) / phrase_line._need
+	return clampf(k / 10.0, 0.0, 1.0)
+
+
+## The chapter's last barrier broken: the sunrise. The game waits and the HUD steps back.
+func _dawn_ending() -> void:
+	_dawn_end = true
+	GameState.cinematic = true
+	dawn.shown = 1.0
+	dawn.dawn = 1.0
+	dawn.rise()
+	create_tween().tween_property(hud, "modulate:a", 0.0, 2.0)
+
+
+## The sun is up and its light has taken everything: it stays a moment over the world, and the
+## chapter's end goes on (the dive into Luz).
+func _on_dawn_risen() -> void:
+	_flash(1.0, 3.5)
+	_drop_dawn()
+	_dawn_end = false
+	GameState.cinematic = false
+	create_tween().tween_property(hud, "modulate:a", 1.0, 2.0).set_delay(2.0)
+	_after_zone(DAWN_ZONE)
+
+
+func _drop_dawn() -> void:
+	if dawn:
+		dawn.queue_free()
+		dawn = null
 
 
 # --- The black hole (chapter 10) ---------------------------------------------
@@ -1126,6 +1191,8 @@ func _on_gate_broken(n: int) -> void:
 		hole.tap(true)
 	if monument and Zones.of(n) == MONUMENT_ZONE:
 		monument.crack()
+	if dawn and Zones.of(n) == DAWN_ZONE:
+		dawn.step()
 
 
 ## The camera pulls back to take in the zone's ten barriers.
@@ -1135,6 +1202,9 @@ func _on_zone_completed(z: int) -> void:
 		return
 	if z == MONUMENT_ZONE and monument and cinematics_enabled:
 		_monument_ending()
+		return
+	if z == DAWN_ZONE and dawn and cinematics_enabled:
+		_dawn_ending()
 		return
 	if z == STORY_AFTER_ZONE and cinematics_enabled and not GameState.cinemas.has(STORY_KEY):
 		_offer_story(z)
@@ -1338,6 +1408,10 @@ func _dev_jump(n: int) -> void:
 		GameState.cinematic = false
 		Music.stop_feature()
 	_drop_monument()
+	if _dawn_end:
+		_dawn_end = false
+		GameState.cinematic = false
+	_drop_dawn()
 	_stop_cinematic(true)
 	if prologue:   # jumping somewhere skips the prologue and the warm-up
 		prologue.queue_free()
