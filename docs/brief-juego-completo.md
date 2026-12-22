@@ -75,7 +75,7 @@ El juego completo ya corre de la barrera 1 a la **120**, con los 12 capítulos d
 | Recorrer los 12 de una | `tools/skeleton_test.tscn` | salta al final de cada capítulo, lo rompe y anota cómo queda el siguiente; termina en el final del juego |
 
 - Las formas de línea nuevas (bucle, marea, malla, grietas, agujero, saltos, convergencia) todavía no están: los capítulos 6–12 usan la línea normal con sus estrellas y ramas.
-- `audio/music/before_the_vastness.ogg`, `audio/music/what_breaks_returns.ogg` y las voces `audio/voices/madre_*` están excluidos del export (`export_presets.cfg`) porque la demo no los usa: el build del juego completo tiene que incluirlos.
+- `audio/music/before_the_vastness.ogg`, `audio/music/the_other_side_of_the_dark.ogg`, `audio/music/what_breaks_returns.ogg` y las voces `audio/voices/madre_*` están excluidos del export (`export_presets.cfg`) porque la demo no los usa: el build del juego completo tiene que incluirlos.
 - La curva de dificultad sigue siendo la de 100 barreras estirada: las 101–120 usan el multiplicador del último tramo. Falta rehacerla (§12).
 
 ---
@@ -146,7 +146,8 @@ Los dos son la misma familia de experiencia: la luz se mueve sola con la música
   - **En el juego (11/11/2026):** `scripts/world/spacetime_view.gd` (`SpacetimeView`) y `scripts/world/spiral_well.gd` (`SpiralWell`).
     - **91–96, la malla:** al entrar al capítulo la vista cubre el mundo; las frases bajan por la línea de la malla hacia la luz y suenan con la voz espacial del agujero; cada barrera lo acerca un décimo del camino, y hacia el final la cámara baja al disco.
     - **97–100, la órbita:** la vista gira y mira hacia abajo, a un pozo en espiral que baja hacia el agujero, visto de frente con su disco girando. Las notas suben por la espiral al encuentro de la luz; cada dos notas acertadas, el ave de estrellas enciende una línea detrás del pozo, y queda entera al final de la 100.
-    - **La caída:** al romper la 100 el pozo se funde en el agujero que crece; el ave abre el ojo, baja adelante de la luz y por adentro la lleva hasta el blanco (unos 40 s). Del blanco sale la zambullida en Alba, y ahí vuelve el amarillo.
+    - **La caída:** al romper la 100 el pozo se funde en el agujero que crece; el ave abre el ojo, baja adelante de la luz y por adentro la lleva, entre las estelas de las estrellas tragadas.
+    - **El otro lado (22/12/2026):** al salir de las estelas, un mandala dorado, espejado como un caleidoscopio (`shaders/other_side.gdshader`): anillos de círculos que se cruzan como la flor de la vida, filamentos finos como fuego que corren desde el centro, y un zoom sin fin hacia la luz del medio. Al final estalla: chispas que pasan de largo y un horizonte de luz que se abre a lo ancho, hasta el blanco. Suena su propio tema, *The Other Side of the Dark* (desde que la luz entra: oscuro en las estelas, se abre con el mandala, se apaga en el blanco). Idea de Pablo a partir de un reel (zoom fractal dorado). Toda la caída dura unos 53 s; del blanco sale la zambullida en Alba, y ahí vuelve el amarillo.
     - **La duración:** frases largas propias del capítulo (de 4 a 6 compases): unos 3 min y medio tocando todo bien, más la caída; con errores, más.
     - El prototipo de F1 (`tools/spacetime.tscn`) usa la misma vista; `tools/hole_test.tscn` juega el capítulo solo y lo graba (`-- 97` empieza en la órbita).
   - **Falta:** escucharlo con la música y ajustar; un sonido propio para el ave al despertar.

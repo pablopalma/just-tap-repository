@@ -30,6 +30,7 @@ Nota del 2/11/2026. Idea: cada escena o capítulo del juego tiene **un tema prin
 | 10 | **What Breaks, Returns** (la Madre) | el monumento del juego completo (`tools/monument.tscn`) | re menor → re mayor · 80 BPM | ✅ grabado (`what_breaks_returns.ogg`, fuera de la demo exportada) |
 | 11 | **Before the Vastness** (la malla del espacio-tiempo) | capítulo 10, Estrella (`tools/spacetime.tscn`): un agujero negro colosal en el horizonte y la caída | re menor (se pidió la menor) · 70 BPM · 4:00 | ✅ grabado (`before_the_vastness.ogg`, 11/11/2026, fuera de la demo exportada) |
 | 12 | **Where the Colour Breathes** (los aros del pulso) | prototipo `tools/rings.tscn`: volar entre aros gigantes y manchas de acuarela en la niebla | sol mayor · 80 BPM · 3:30 | 💡 por grabar (prompt abajo) |
+| 13 | **The Other Side of the Dark** (el otro lado del agujero) | cap. 10, la caída al agujero negro: adentro, el mandala dorado del otro lado y el blanco | re menor → re mayor · 0:30 | ✅ grabado (`the_other_side_of_the_dark.ogg`, fuera de la demo exportada; de las dos tomas del 22/12/2026, la que no tiene "(1)") |
 | 10+ | Flor, Fruto, Bosque, Cielo, Estrella, Luz | zonas 5 a 10 | ver `data/zones.gd` | para el juego completo |
 | — | Capítulos del juego completo | Gris, Rojo, Verde, Azul, **Tinta**, Amarillo (`docs/juego-completo.md` §3) | — | un tema por capítulo, o agrupar las zonas de cada uno |
 
@@ -116,6 +117,19 @@ Airy, weightless, tender, like flying slowly through white mist while soft water
 ```
 
 Secciones: *Into the mist* 0:00–0:40 · *Colour comes* 0:40–1:50 · *Open sky* 1:50–2:40 · *Breathing* 2:40–3:30.
+
+## Prompt de ElevenLabs · The Other Side of the Dark (la caída al agujero negro)
+
+Es una pieza corta con forma de escena, no un tema que se repite: acompaña la caída del capítulo 10 de punta a punta, unos 52 s (`scripts/world/spacetime_view.gd`). Primero el agujero llena el cielo (0–20 s), después la luz pasa por adentro entre las estelas (20–36 s), sale al mandala dorado del otro lado (36–49 s), estalla y llega el blanco (49–52 s). Va en la tonalidad de *Before the Vastness* y termina en su mayor: el otro lado es la luz. Referencia de estilo, que no se pone en el prompt: el paso por el agujero en *Interstellar* y la salida al sol en *Journey*. No tiene pulso marcado, porque en la caída no se toca.
+
+```
+Instrumental, 70 BPM, free and floating, no steady beat, key of D minor resolving to D major. No vocals, no drums, no percussion.
+A single cinematic scene of about one minute, falling into a black hole and coming out the other side into pure light. Begins deep and dark: a very low pipe organ pedal note and a sub-bass rumble, slow string clusters swelling, a distant metallic shimmer, the feeling of being pulled into something immense. Then it rushes: tremolo strings rising in long glissandos, the organ climbing, a growing whoosh of air, faster and faster, the tension building with no release. Suddenly it opens: a radiant, golden D major chord from the full organ, strings and a wordless choir, warm and enormous, glowing, with harp and celesta sparkling high above in slow, endless rising arpeggios, like flying into a golden mandala of light. It keeps blooming, rising and rising, then a final bright burst of the whole ensemble, and it dissolves into a high, sustained, shimmering white chord of strings and choir that slowly fades to silence. Reverb-rich, vast, spacious, awe-struck and tender, never aggressive, no melody with fast notes.
+```
+
+Secciones: *Pulled in* 0:00–0:20 · *Through* 0:20–0:36 · *The other side* 0:36–0:49 · *Into the white* 0:49–1:00.
+
+**Lo que salió (22/12/2026):** ElevenLabs dio dos tomas de 30 s, no de un minuto. Se eligió la que arranca grave y oscura y se abre a los 16 s: entra justo cuando la luz pasa adentro del agujero (sus 16 s oscuros son las estelas, `THROUGH`), su apertura cae cuando llega el mandala, y su final, en el blanco (`OTHER`). La otra toma crece pareja hasta un pico a los 20 s y se apaga despacio: no tiene el contraste entre la oscuridad y la luz. Suena en su propio reproductor (`SpacetimeView.OTHER_MUSIC`, en el bus del título) mientras *Before the Vastness* se apaga del todo, y sin los acordes generados encima.
 
 ## Pendiente de decidir
 

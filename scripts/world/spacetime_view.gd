@@ -13,7 +13,9 @@ extends Node2D
 ##   without it, one a beat. `tap(strong)`: the light's weight, a surge and a ripple.
 ## - `begin_fall()`: the cinematic. The hole fills the sky, the mesh drains into it, the light falls in,
 ##   the camera shakes harder with jolts of speed, inside the light of the swallowed stars streams
-##   past, until a white light takes everything: `through_done` (or, `standalone`, it starts again).
+##   past; then the other side: a golden mandala, mirrored like a kaleidoscope, zooming on into the
+##   light at its centre, bursting at the end into sparks and a horizon of light, until a white light
+##   takes everything: `through_done` (or, `standalone`, it starts again).
 ## - `play(midi, db)`: the taps' own voice, a soft tone with a slow beat in it, in a big reverb.
 
 signal through_done
@@ -58,6 +60,13 @@ const VOICE_MIDI := 62.0
 ## The cinematic: the fall (the hole fills the sky, the mesh drains into it), then the way through.
 const FALL := 20.0
 const THROUGH := 16.0
+## The other side (shaders/other_side.gdshader), from the end of the inside to the white.
+const OTHER := 13.0
+## Its own music (docs/banda-sonora.md, theme 13): dark for the inside, opening into the light at 16 s,
+## just as the other side comes, fading into the white. It starts as the light goes in.
+const OTHER_MUSIC := "res://audio/music/the_other_side_of_the_dark.ogg"
+const OTHER_MUSIC_DB := -12.0
+const OTHER_ZOOM := 0.42     # how fast it zooms in (log units of radius a second)
 const AFTER := 3.0
 
 ## The canvas layer of the sky; the mesh, the line and the notes go on the one above it.
@@ -96,6 +105,10 @@ var _spiral_well: SpiralWell
 var _spiral_k := 0.0
 var _fall := -1.0           # seconds into the fall, -1 before it
 var _through := -1.0        # seconds inside, -1 before
+var _other: ColorRect
+var _other_mat: ShaderMaterial
+var _other_zoom := 0.0
+var _other_music: AudioStreamPlayer
 var _voice: AudioStreamWAV
 var _players: Array[AudioStreamPlayer] = []
 var _player_i := 0
@@ -127,6 +140,17 @@ func _ready() -> void:
 	_spiral_well = SpiralWell.new()
 	_well_layer.add_child(_spiral_well)
 	get_viewport().msaa_2d = Viewport.MSAA_4X   # the mesh's lines are one pixel wide
+	var other_layer := CanvasLayer.new()
+	other_layer.layer = sky_layer + 3   # over the well and its bird
+	add_child(other_layer)
+	_other = ColorRect.new()
+	_other.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_other.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_other_mat = ShaderMaterial.new()
+	_other_mat.shader = load("res://shaders/other_side.gdshader")
+	_other.material = _other_mat
+	_other.visible = false
+	other_layer.add_child(_other)
 
 
 ## From the start of the fall, or from somewhere along the approach.
@@ -184,9 +208,12 @@ func _process(delta: float) -> void:
 		if _fall >= FALL and _through < 0.0:
 			_through = 0.0
 			_chord([62, 69, 74, 77, 81], -14.0)
+			_play_other_music()
 	if _through >= 0.0:
+		var was := _through
 		_through += delta
-		if _through >= THROUGH + AFTER and not _done:
+		_tend_other(was, delta)
+		if _through >= THROUGH + OTHER + AFTER and not _done:
 			_done = true
 			if standalone:
 				get_tree().reload_current_scene()
@@ -200,6 +227,49 @@ func _process(delta: float) -> void:
 	_update_mesh()
 	_top.queue_redraw()
 	queue_redraw()
+
+
+## The inside's own music, on the title's bus (muted with the music, clear of the theme's filter).
+func _play_other_music() -> void:
+	if not ResourceLoader.exists(OTHER_MUSIC):
+		return
+	_other_music = AudioStreamPlayer.new()
+	var stream: AudioStream = load(OTHER_MUSIC)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = false
+	_other_music.stream = stream
+	_other_music.bus = Music.TITLE_BUS
+	_other_music.volume_db = OTHER_MUSIC_DB
+	add_child(_other_music)
+	_other_music.play()
+
+
+## The other side: in over the end of the inside, the mandala zooming on, the burst, the white.
+func _tend_other(was: float, delta: float) -> void:
+	var into := _through - THROUGH
+	var show := smoothstep(THROUGH - 3.0, THROUGH - 0.3, _through)
+	_other.visible = show > 0.0
+	if not _other.visible:
+		return
+	# it slows as it opens out, then rushes on in the burst
+	var burst := smoothstep(OTHER - 4.5, OTHER - 0.5, into)
+	_other_zoom += delta * OTHER_ZOOM * (0.6 + 0.4 * smoothstep(-3.0, 2.0, into) + 2.5 * burst)
+	var vp := get_viewport_rect().size
+	_other_mat.set_shader_parameter("show", show)
+	_other_mat.set_shader_parameter("zoom", _other_zoom)
+	_other_mat.set_shader_parameter("spin", _t * 0.04)
+	_other_mat.set_shader_parameter("burst", burst)
+	_other_mat.set_shader_parameter("white", smoothstep(OTHER - 1.5, OTHER + 0.5, into))
+	_other_mat.set_shader_parameter("aspect", vp.x / vp.y)
+	_other_mat.set_shader_parameter("time", _t)
+	if _other_music:
+		return   # its own music opens into the light, no chords over it
+	if was < THROUGH and _through >= THROUGH:
+		_chord([62, 66, 69, 74, 78, 81], -13.0)   # out into the light: D major, wide
+		Music.choir_swell()
+	if was < THROUGH + OTHER - 4.5 and _through >= THROUGH + OTHER - 4.5:
+		_chord([69, 74, 78, 81, 86], -12.0)
+		Music.choir_swell()
 
 
 func _exit_tree() -> void:
@@ -552,8 +622,10 @@ func _update_mesh() -> void:
 	Music.muffle = lerpf(20000.0, 500.0, pow(smoothstep(0.1, 0.9, fk), 0.6))
 	var bus := AudioServer.get_bus_index(Music.TRACK_BUS)
 	if bus != -1:
-		AudioServer.set_bus_volume_db(bus, lerpf(0.0, -14.0, smoothstep(0.3, 1.0, fk)) if _through < 0.0
-			else lerpf(-14.0, -4.0, smoothstep(0.0, 6.0, _through)))
+		var inside_db := lerpf(-14.0, -4.0, smoothstep(0.0, 6.0, _through))
+		if _other_music:
+			inside_db = lerpf(-14.0, -60.0, smoothstep(0.0, 2.5, _through))   # its own music has the inside
+		AudioServer.set_bus_volume_db(bus, lerpf(0.0, -14.0, smoothstep(0.3, 1.0, fk)) if _through < 0.0 else inside_db)
 	_sky_mat.set_shader_parameter("travel", _travel)
 	_sky_mat.set_shader_parameter("reveal", smoothstep(0.03, 0.45, fk))
 	_sky_mat.set_shader_parameter("twist", _twist())
