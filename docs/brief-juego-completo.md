@@ -71,7 +71,7 @@ El juego completo ya corre de la barrera 1 a la **120**, con los 12 capítulos d
 | Hacia dónde corre la línea | `Main.ZONE_ANGLE` | Estrella baja (180°), Alba y Luz suben |
 | Tono, tempo y acordes | `data/zones.gd` | Noche en menor (i VI iv v), Alba en mayor (I V vi IV) |
 | Los temas | `Songs.ZONE_TRACKS` | caps. 1–4 con su tema; **cap. 9 con *What Breaks, Returns*** y **cap. 10 con *Before the Vastness***; el resto, la música generada hasta que lleguen los temas verde, azul y final |
-| Lo que falta al final de cada capítulo | `Zones.PENDING` | en las builds de desarrollo, un "falta: …" sobre la última barrera (la historia 2, la historia 3, la historia 4…) |
+| Lo que falta al final de cada capítulo | `Zones.PENDING` | en las builds de desarrollo, un "falta: …" sobre la última barrera (la historia 2, la historia 3, el diálogo final…) |
 | Recorrer los 12 de una | `tools/skeleton_test.tscn` | salta al final de cada capítulo, lo rompe y anota cómo queda el siguiente; termina en el final del juego |
 
 - Las formas de línea nuevas (bucle, marea, malla, grietas, agujero, saltos, convergencia) todavía no están: los capítulos 6–12 usan la línea normal con sus estrellas y ramas.
@@ -121,7 +121,7 @@ Colores: gris (1–2), rojo (3–4), verde (5–6), azul (7–8), **tinta** (9),
 | 9 | **Noche** | 81–90 | **tinta · oscuro** | miedo, quiebre | **el monumento**: la luz sube por la Madre de piedra arrodillada y la agrieta ✅ | *What Breaks, Returns* ✅ | **la Madre** se parte, se rearma de pie con las grietas en oro y le habla a la luz ✅ + **historia 3** 💡 | caerse está permitido; lo roto también guarda luz |
 | 10 | **Estrella** | 91–100 | noche estrellada → oro · **oscuro lindo** | rendirse a la luz | **el agujero negro**: la malla con un agujero colosal que se acerca ✅; **la órbita**: la espiral hacia abajo, con el agujero en el fondo ✅ | *Before the Vastness* ✅ | **la caída al agujero** hasta la luz blanca ✅: **el ave de estrellas despierta** y te lleva ✅ | dejarse llevar |
 | 11 | **Alba** | 101–110 | amarillo · luz | renacer | **los saltos**: subir de piedra en piedra, un salto por nota acertada ✅; líneas espejadas, al revés 💡 | tema final (primera parte) | **el sol sale** ✅ + **historia 4** 💡 | levantarse otra vez |
-| 12 | **Luz** | 111–120 | amarillo · luz | calidez, volver a casa | **la convergencia**: todas las formas juntas 💡; el coloso (120) 📝 | tema final 💡 + la carta ✅ | **el puntito vuelve al Padre**, al todo 💡 | estás en casa |
+| 12 | **Luz** | 111–120 | amarillo · luz | calidez, volver a casa | **la convergencia**: las formas del viaje vuelven alrededor de la luz ✅; el coloso (120) ✅ | tema final 💡 + la carta ✅ | **el puntito vuelve al Padre**, al todo ✅ (el diálogo final 💡) | estás en casa |
 
 ---
 
@@ -159,6 +159,15 @@ Los dos son la misma familia de experiencia: la luz se mueve sola con la música
     - **La duración:** con las frases normales, alrededor de 1 min tocando todo bien, más el amanecer.
     - `tools/dawn_test.tscn` juega el capítulo solo y lo graba (`-- 108` empieza cerca del final).
   - **Falta:** la historia 4; el tema final; las líneas espejadas; quizás frases más largas.
+
+- **Capítulo 12, Luz: el camino a casa.** ✅
+  - **En el juego (22/12/2026):** `scripts/world/home_view.gd` (`HomeView`), sobre el cielo del alba ya dorado (`shaders/dawn_sky.gdshader`).
+    - **111–119, la convergencia:** al entrar al capítulo la vista cubre el mundo: un cielo dorado y, arriba, una luz enorme, el Padre, que crece con cada barrera. La línea sube hacia ella y las notas de cada frase bajan por la línea hacia la lucecita. Cada barrera rota dibuja en oro, alrededor de la luz, una forma del viaje: los anillos del pulso, la espiral del tallo, la estrella de la orquesta, el mar de la ballena, las tres ramas trenzadas, la marea, la malla, las grietas reparadas de la Madre y los brazos en espiral del ave. Cada una gira para su lado y juntas arman un mandala.
+    - **120, el coloso:** al romper la 119 se suma la última forma, una flor de la vida alrededor de todo: el coloso es el mandala entero, y es la última barrera.
+    - **Al romper la 120:** el Padre empieza sus últimas palabras ("Soy la parte de ti que sigue adelante. Me volviste a encontrar."); las formas se pliegan hacia la luz, la lucecita sube y entra en ella, y todo se vuelve luz (unos 12 s). Del blanco sigue el final de siempre: *"Creaste todo esto"* con la ciudad entera, la última frase y la carta. Si "Creaste todo esto" llega antes de que empiece el final, la ciudad espera a que empiece (`_grand_wait`).
+    - **La duración:** con las frases normales, alrededor de 1 min tocando todo bien, más la llegada.
+    - `tools/home_test.tscn` juega el capítulo hasta la carta y lo graba (`-- 118` empieza cerca del final).
+  - **Falta:** el diálogo final (la primera y única vez que se oye la voz de la luz, §1); el tema final; quizás frases más largas; que las formas se parezcan más a las de cada capítulo (hoy son símbolos en línea dorada).
 
 **Bajar para después subir:** el punto más hondo del viaje queda en el medio, y los dos tramos se responden. Además, como se tocan en el pulso, son de lo más **distinto** del juego: rompen la rutina justo antes del final, cuando más hace falta.
 

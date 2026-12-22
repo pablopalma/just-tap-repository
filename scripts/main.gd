@@ -114,6 +114,11 @@ var _monument_end := false
 const DAWN_ZONE := 11
 var dawn: DawnView
 var _dawn_end := false
+## Luz's chapter: the way home, up to the great light, the forms of the journey coming back round it;
+## breaking the last, the little light goes into it (scripts/world/home_view.gd).
+const HOME_ZONE := 12
+var home: HomeView
+var _home_end := false
 var _hole_fall := false
 var _hole_colour := -1      # the colour that comes back at the chapter's end waits for the white
 const NOW_START := 1.6  # seconds of bars and silence before the first hit
@@ -142,6 +147,7 @@ var _letter_shown := false
 ## The ending's grand reveal has started ("You made all of this").
 var _grand := false
 var _grand_t := 0.0
+var _grand_wait := false
 ## The demo ended at its last barrier (BuildFlags.DEMO): its own ending runs instead of the game's.
 var _demo_end := false
 ## Give up waiting for the voice after this long in the ending.
@@ -246,7 +252,9 @@ func _build() -> void:
 			if monument:
 				monument.tap(true)
 			if dawn:
-				dawn.jump())
+				dawn.jump()
+			if home:
+				home.tap(true))
 	spark.tip = tip
 	spark.visible = false
 	spark.landed.connect(_on_spark_landed)
@@ -400,6 +408,8 @@ func _press() -> void:
 			hole.tap(false)   # a note caught makes it a strong one (note_played)
 		if monument:
 			monument.tap(false)
+		if home:
+			home.tap(false)
 		phrase_line.tap()
 	elif BuildFlags.PHRASES:
 		return   # between phrases (a cinematic, the dive): taps wait
@@ -532,7 +542,10 @@ func _on_spark_landed() -> void:
 func _on_line(id: String, text: String, duration: float) -> void:
 	subtitle.show_line(text, duration)
 	if id == "made":
-		_begin_grand()
+		if mode == Mode.FINAL:
+			_begin_grand()
+		else:
+			_grand_wait = true   # said on the way home: everything built shows once the ending begins
 
 
 ## Start over from the intro: erase the save, rebuild the world from barrier 1 and begin.
@@ -648,9 +661,10 @@ func _process(delta: float) -> void:
 			and (warmup == null or warmup.phase == 1) and prologue == null and _pano <= 0.0
 		phrase_line.lesson = warmup != null and warmup.phase == 1
 		phrase_line.owns_air = warmup == null and prologue == null and not BuildFlags.is_dark(GameState.stage) \
-			and not GameState.finished and not _hole_fall and not _monument_end and not _dawn_end   # the cinematics have the theme
+			and not GameState.finished and not _hole_fall and not _monument_end and not _dawn_end and not _home_end   # the cinematics have the theme
 	_tend_monument(delta)
 	_tend_dawn(delta)
+	_tend_home(delta)
 	_tend_hole(delta)
 	inline_tree.active = not BuildFlags.PHRASES and tree_inline and GameState.running and not GameState.finished \
 		and mode == Mode.PLAY and not _cine and not _now and _pano <= 0.0 and not droste.is_playing() \
@@ -983,6 +997,49 @@ func _drop_dawn() -> void:
 		dawn = null
 
 
+# --- The way home (chapter 12) -----------------------------------------------
+
+## The way home comes in once the dive into its chapter is over and goes when the game leaves it (a
+## jump); while it is there the little light climbs to the great one with the barriers.
+func _tend_home(delta: float) -> void:
+	if _home_end:
+		return
+	var want: bool = Zones.of(GameState.stage) == HOME_ZONE and GameState.running and not GameState.finished 		and not droste.is_playing() and mode != Mode.INTRO and dawn == null
+	if want and home == null:
+		home = HomeView.new()
+		home.layer = HOLE_LAYER
+		home.climb = _chapter_k(HOME_ZONE)
+		home.home.connect(_on_home)
+		if phrase_line:
+			home.notes = phrase_line.upcoming
+		add_child(home)
+		var broken := GameState.stage - (HOME_ZONE - 1) * 10 - 1
+		home.restore(broken + (1 if GameState.stage == GameState.FINAL else 0))
+	if home == null:
+		return
+	home.shown = move_toward(home.shown, 1.0 if want else 0.0, delta / HOLE_FADE)
+	if want:
+		home.climb = _chapter_k(HOME_ZONE)
+	elif home.shown <= 0.0:
+		_drop_home()
+
+
+## The little light is home, and all is light: it stays a moment over the world, and the game's
+## ending goes on (the Father's last words, everything built, the letter).
+func _on_home() -> void:
+	_flash(1.0, 4.0)
+	_drop_home()
+	_home_end = false
+	GameState.cinematic = false
+	_on_finished()
+
+
+func _drop_home() -> void:
+	if home:
+		home.queue_free()
+		home = null
+
+
 # --- The black hole (chapter 10) ---------------------------------------------
 
 ## The hole's view comes in once the dive into its chapter is over and goes when the game leaves it
@@ -1193,6 +1250,10 @@ func _on_gate_broken(n: int) -> void:
 		monument.crack()
 	if dawn and Zones.of(n) == DAWN_ZONE:
 		dawn.step()
+	if home and Zones.of(n) == HOME_ZONE and n < GameState.FINAL:
+		home.form()
+		if n == GameState.FINAL - 1:
+			home.form()   # the colossus: every form together, round the light, for the last barrier
 
 
 ## The camera pulls back to take in the zone's ten barriers.
@@ -1206,6 +1267,8 @@ func _on_zone_completed(z: int) -> void:
 	if z == DAWN_ZONE and dawn and cinematics_enabled:
 		_dawn_ending()
 		return
+	if z == HOME_ZONE and home and cinematics_enabled:
+		return   # the last zone: the way home and the game's ending take it from here (_on_finished)
 	if z == STORY_AFTER_ZONE and cinematics_enabled and not GameState.cinemas.has(STORY_KEY):
 		_offer_story(z)
 		return
@@ -1309,6 +1372,14 @@ func _flash(alpha: float, duration: float) -> void:
 	_flash_tween.tween_property(flash, "color:a", 0.0, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func _on_finished() -> void:
+	if home and cinematics_enabled and not _home_end:
+		_home_end = true
+		GameState.cinematic = true
+		home.shown = 1.0
+		home.climb = 1.0
+		home.go_home()
+		create_tween().tween_property(hud, "modulate:a", 0.0, 2.0)
+		return   # the ending goes on once the little light is home (_on_home)
 	colour_wave.reveal(path.gate_pos(PathData.FINAL), Palette.GOLD)
 	_final_pending = FINAL_DELAY
 
@@ -1412,6 +1483,10 @@ func _dev_jump(n: int) -> void:
 		_dawn_end = false
 		GameState.cinematic = false
 	_drop_dawn()
+	if _home_end:
+		_home_end = false
+		GameState.cinematic = false
+	_drop_home()
 	_stop_cinematic(true)
 	if prologue:   # jumping somewhere skips the prologue and the warm-up
 		prologue.queue_free()
@@ -1485,6 +1560,9 @@ func _enter_final(immediate: bool) -> void:
 	_grand = false
 	if immediate:
 		_show_end()
+	elif _grand_wait:
+		_grand_wait = false
+		_begin_grand()
 	GameState.running = false
 
 
