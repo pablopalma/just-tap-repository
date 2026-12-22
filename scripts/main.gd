@@ -109,6 +109,11 @@ var monument: MonumentView
 var _monument_host: CanvasLayer
 var _monument_box: SubViewportContainer
 var _monument_end := false
+## Bosque's chapter: the tide, the waves breathing, growing and calming; breaking the last, the tide
+## goes out and shows the giant turtle buried in the sand (scripts/world/tide_view.gd).
+const TIDE_ZONE := 7
+var tide: TideView
+var _tide_end := false
 ## Alba's chapter: the jumps up into the dawn, one stone for every note caught, the sun coming up with
 ## the barriers; breaking the last, the sunrise (scripts/world/dawn_view.gd).
 const DAWN_ZONE := 11
@@ -251,6 +256,8 @@ func _build() -> void:
 				hole.tap(true)
 			if monument:
 				monument.tap(true)
+			if tide:
+				tide.tap(true)
 			if dawn:
 				dawn.jump()
 			if home:
@@ -408,6 +415,8 @@ func _press() -> void:
 			hole.tap(false)   # a note caught makes it a strong one (note_played)
 		if monument:
 			monument.tap(false)
+		if tide:
+			tide.tap(false)
 		if home:
 			home.tap(false)
 		phrase_line.tap()
@@ -661,7 +670,8 @@ func _process(delta: float) -> void:
 			and (warmup == null or warmup.phase == 1) and prologue == null and _pano <= 0.0
 		phrase_line.lesson = warmup != null and warmup.phase == 1
 		phrase_line.owns_air = warmup == null and prologue == null and not BuildFlags.is_dark(GameState.stage) \
-			and not GameState.finished and not _hole_fall and not _monument_end and not _dawn_end and not _home_end   # the cinematics have the theme
+			and not GameState.finished and not _hole_fall and not _monument_end and not _tide_end and not _dawn_end and not _home_end   # the cinematics have the theme
+	_tend_tide(delta)
 	_tend_monument(delta)
 	_tend_dawn(delta)
 	_tend_home(delta)
@@ -850,6 +860,56 @@ func _on_story_done(_told: bool, z: int) -> void:
 	Narrator.hold = false
 	create_tween().tween_property(hud, "modulate:a", 1.0, 1.2)
 	_after_zone(z)
+
+
+# --- The tide (chapter 7) ----------------------------------------------------
+
+## The tide comes in once the dive into its chapter is over and goes when the game leaves it (a jump).
+func _tend_tide(delta: float) -> void:
+	if _tide_end:
+		return
+	var want: bool = Zones.of(GameState.stage) == TIDE_ZONE and GameState.running and not GameState.finished 		and not droste.is_playing() and mode != Mode.INTRO
+	if want and tide == null:
+		tide = TideView.new()
+		tide.layer = HOLE_LAYER
+		tide.climb = _chapter_k(TIDE_ZONE)
+		tide.ebbed.connect(_on_tide_ebbed)
+		if phrase_line:
+			tide.notes = phrase_line.upcoming
+		add_child(tide)
+	if tide == null:
+		return
+	tide.shown = move_toward(tide.shown, 1.0 if want else 0.0, delta / HOLE_FADE)
+	if want:
+		tide.climb = _chapter_k(TIDE_ZONE)
+	elif tide.shown <= 0.0:
+		_drop_tide()
+
+
+## The chapter's last barrier broken: the tide goes out. The game waits and the HUD steps back.
+func _tide_ending() -> void:
+	_tide_end = true
+	GameState.cinematic = true
+	tide.shown = 1.0
+	tide.climb = 1.0
+	tide.ebb()
+	create_tween().tween_property(hud, "modulate:a", 0.0, 2.0)
+
+
+## The turtle has swum off with the light into the blue: the chapter's end goes on (the dive into Cielo).
+func _on_tide_ebbed() -> void:
+	_flash(1.0, 3.5)
+	_drop_tide()
+	_tide_end = false
+	GameState.cinematic = false
+	create_tween().tween_property(hud, "modulate:a", 1.0, 2.0).set_delay(2.0)
+	_after_zone(TIDE_ZONE)
+
+
+func _drop_tide() -> void:
+	if tide:
+		tide.queue_free()
+		tide = null
 
 
 # --- The monument (chapter 9) -------------------------------------------------
@@ -1248,6 +1308,8 @@ func _on_gate_broken(n: int) -> void:
 		hole.tap(true)
 	if monument and Zones.of(n) == MONUMENT_ZONE:
 		monument.crack()
+	if tide and Zones.of(n) == TIDE_ZONE:
+		tide.swell()
 	if dawn and Zones.of(n) == DAWN_ZONE:
 		dawn.step()
 	if home and Zones.of(n) == HOME_ZONE and n < GameState.FINAL:
@@ -1260,6 +1322,9 @@ func _on_gate_broken(n: int) -> void:
 func _on_zone_completed(z: int) -> void:
 	if z == HOLE_ZONE and hole and cinematics_enabled:
 		_fall_into_hole()
+		return
+	if z == TIDE_ZONE and tide and cinematics_enabled:
+		_tide_ending()
 		return
 	if z == MONUMENT_ZONE and monument and cinematics_enabled:
 		_monument_ending()
@@ -1479,6 +1544,10 @@ func _dev_jump(n: int) -> void:
 		GameState.cinematic = false
 		Music.stop_feature()
 	_drop_monument()
+	if _tide_end:
+		_tide_end = false
+		GameState.cinematic = false
+	_drop_tide()
 	if _dawn_end:
 		_dawn_end = false
 		GameState.cinematic = false
