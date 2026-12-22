@@ -33,6 +33,7 @@ Una estatua gigante de piedra: una mujer arrodillada, con la cabeza inclinada, l
 - **Romperse y volver a armarse (v3, reemplazado por la Madre):** durante la bajada, cada pedazo vuelve a su lugar cuando pasa la pelotita, y la estatua queda entera con las grietas en oro, como el kintsugi. Después levanta la cabeza, se incorpora y se va caminando hacia la niebla. El narrador dice: *"A veces creemos que estamos rotos. Pero si sigues, todo vuelve a su lugar… y las grietas se llenan de oro."*
 - **Profundidad y cámara:** contraluz con una luna enorme, ruinas en planos con niebla al pie, escombros en primer plano y escamas en el aire. La cámara arranca abierta desde los pies de la estatua, se va acercando hasta quedar cerca en la cara, y se abre en el estallido y al final. Hay variante roja (`-- rojo`).
 - **Prototipo (3/11/2026):** `tools/monument.tscn` (`-- auto end` para verlo desde cerca de la cima).
+- **En el juego (22/12/2026):** es el capítulo 9, Noche (`docs/brief-juego-completo.md` §6).
 - **Para ajustar:** un sonido propio para el estallido, más grave y con golpe de piedra; dibujar la estatua a mano y partirla igual; que las grietas crezcan con cada toque.
 
 ### Variante de la mecánica: avanzar con el pulso

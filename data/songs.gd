@@ -192,9 +192,13 @@ const TRACKS := {
 			5, 5, 5, 5, 0, 0, 5, 5, 0, 0, 0, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 0, 10, 5, 5, 5, 5, 5, 5],
 	},
 }
-## Zone 10, Estrella, is the black hole's chapter (tools/spacetime.tscn). Zones 5–9, 11 and 12 have no
-## theme yet and play the generated music (docs/brief-juego-completo.md §8).
-const ZONE_TRACKS := {1: "z1", 2: "z2", 3: "z3", 4: "z4", 10: "spacetime"}
+## Zone 9, Noche, is the monument's (scripts/world/monument_view.gd); zone 10, Estrella, the black
+## hole's (tools/spacetime.tscn). Zones 5–8, 11 and 12 have no theme yet and play the generated music
+## (docs/brief-juego-completo.md §8).
+const ZONE_TRACKS := {1: "z1", 2: "z2", 3: "z3", 4: "z4", 9: "monument", 10: "spacetime"}
+## The monument's theme while its chapter is played: its piano, looping (Music.track_hold), from bar 9
+## (24 s) to where the build begins (48 s); the chapter's last barrier lets it go on.
+const MONUMENT_HOLD := Vector2(24.03, 47.9)
 
 
 static func zone_track(zone: int) -> String:

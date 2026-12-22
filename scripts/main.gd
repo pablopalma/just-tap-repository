@@ -101,6 +101,14 @@ const HOLE_LAYER := 3       # over the world, under the colour waves, the dive a
 const HOLE_FADE := 2.5
 const SPIRAL_FROM := 7      # the chapter's 7th barrier on is the orbit, down the spiral well
 var hole: SpacetimeView
+## The monument's chapter (Noche): the stone Mother covers the world while its barriers are played, the
+## light climbing her with each one; breaking the last, she breaks, comes back together standing and
+## speaks to the light (scripts/world/monument_view.gd). In a SubViewport of its own: it has its camera.
+const MONUMENT_ZONE := 9
+var monument: MonumentView
+var _monument_host: CanvasLayer
+var _monument_box: SubViewportContainer
+var _monument_end := false
 var _hole_fall := false
 var _hole_colour := -1      # the colour that comes back at the chapter's end waits for the white
 const NOW_START := 1.6  # seconds of bars and silence before the first hit
@@ -229,7 +237,9 @@ func _build() -> void:
 			cymatics.note(deg)
 			paint_trail.bloom()
 			if hole:
-				hole.tap(true))
+				hole.tap(true)
+			if monument:
+				monument.tap(true))
 	spark.tip = tip
 	spark.visible = false
 	spark.landed.connect(_on_spark_landed)
@@ -381,6 +391,8 @@ func _press() -> void:
 	elif phrase_line and phrase_line.active:
 		if hole:
 			hole.tap(false)   # a note caught makes it a strong one (note_played)
+		if monument:
+			monument.tap(false)
 		phrase_line.tap()
 	elif BuildFlags.PHRASES:
 		return   # between phrases (a cinematic, the dive): taps wait
@@ -629,7 +641,8 @@ func _process(delta: float) -> void:
 			and (warmup == null or warmup.phase == 1) and prologue == null and _pano <= 0.0
 		phrase_line.lesson = warmup != null and warmup.phase == 1
 		phrase_line.owns_air = warmup == null and prologue == null and not BuildFlags.is_dark(GameState.stage) \
-			and not GameState.finished and not _hole_fall   # falling in, the hole has the theme
+			and not GameState.finished and not _hole_fall and not _monument_end   # the cinematics have the theme
+	_tend_monument(delta)
 	_tend_hole(delta)
 	inline_tree.active = not BuildFlags.PHRASES and tree_inline and GameState.running and not GameState.finished \
 		and mode == Mode.PLAY and not _cine and not _now and _pano <= 0.0 and not droste.is_playing() \
@@ -817,6 +830,94 @@ func _on_story_done(_told: bool, z: int) -> void:
 	_after_zone(z)
 
 
+# --- The monument (chapter 9) -------------------------------------------------
+
+## The monument comes in once the dive into its chapter is over and goes when the game leaves it (a
+## jump); while it is there the light climbs her with the chapter's barriers and their notes, and the
+## theme holds its piano until the last barrier.
+func _tend_monument(delta: float) -> void:
+	if _monument_end:
+		return
+	var want: bool = Zones.of(GameState.stage) == MONUMENT_ZONE and GameState.running and not GameState.finished \
+		and not droste.is_playing() and mode != Mode.INTRO
+	if want and monument == null:
+		_monument_host = CanvasLayer.new()
+		_monument_host.layer = HOLE_LAYER
+		add_child(_monument_host)
+		_monument_box = SubViewportContainer.new()
+		_monument_box.stretch = true
+		_monument_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_monument_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_monument_box.modulate.a = 0.0
+		_monument_host.add_child(_monument_box)
+		var vp := SubViewport.new()
+		vp.msaa_2d = Viewport.MSAA_4X
+		vp.handle_input_locally = false
+		vp.audio_listener_enable_2d = false
+		_monument_box.add_child(vp)
+		monument = MonumentView.new()
+		monument.standalone = false
+		monument.night_pin = 1.0   # the blue night under the moon: the chapter is a dark one
+		monument.lang = SaveSystem.lang
+		monument.climb = _monument_climb()
+		monument.finished.connect(_on_monument_done)
+		if phrase_line:
+			monument.notes = phrase_line.upcoming
+		vp.add_child(monument)
+	if monument == null:
+		return
+	_monument_box.modulate.a = move_toward(_monument_box.modulate.a, 1.0 if want else 0.0, delta / HOLE_FADE)
+	if want:
+		monument.climb = _monument_climb()
+		# the piano loops while the chapter is climbed; its last barrier lets the build come
+		var last: bool = GameState.stage >= MONUMENT_ZONE * 10
+		Music.track_hold = Vector2.ZERO if last else Songs.MONUMENT_HOLD
+	elif _monument_box.modulate.a <= 0.0:
+		_drop_monument()
+
+
+## How far up her: the chapter's barriers broken, and the notes of this one's phrase.
+func _monument_climb() -> float:
+	var k := float(GameState.stage - (MONUMENT_ZONE - 1) * 10 - 1)
+	if phrase_line and phrase_line._need > 0 and phrase_line._stage == GameState.stage:
+		k += float(phrase_line._hits) / phrase_line._need
+	return clampf(k / 10.0, 0.0, 1.0)
+
+
+## The chapter's last barrier broken: up to the crown, and she breaks on the theme's climax. The game
+## waits (her theme stays on over the next zone's) and the HUD steps back while she speaks.
+func _monument_ending() -> void:
+	_monument_end = true
+	GameState.cinematic = true
+	Music.track_hold = Vector2.ZERO
+	Music.play_feature("monument")
+	_monument_box.modulate.a = 1.0
+	monument.climb = 1.0
+	monument.reach_crown()
+	create_tween().tween_property(hud, "modulate:a", 0.0, 2.0)
+
+
+## She has spoken and the warm light has taken everything: it stays a moment over the world, and the
+## chapter's end goes on (the dive into Estrella).
+func _on_monument_done() -> void:
+	_flash(1.0, 3.5)
+	_drop_monument()
+	_monument_end = false
+	GameState.cinematic = false
+	Music.stop_feature()
+	create_tween().tween_property(hud, "modulate:a", 1.0, 2.0).set_delay(2.0)
+	_after_zone(MONUMENT_ZONE)
+
+
+func _drop_monument() -> void:
+	Music.track_hold = Vector2.ZERO
+	if _monument_host:
+		_monument_host.queue_free()
+	_monument_host = null
+	_monument_box = null
+	monument = null
+
+
 # --- The black hole (chapter 10) ---------------------------------------------
 
 ## The hole's view comes in once the dive into its chapter is over and goes when the game leaves it
@@ -824,7 +925,7 @@ func _on_story_done(_told: bool, z: int) -> void:
 func _tend_hole(delta: float) -> void:
 	if _hole_fall:
 		return
-	var want: bool = Zones.of(GameState.stage) == HOLE_ZONE and GameState.running and not GameState.finished 		and not droste.is_playing() and mode != Mode.INTRO
+	var want: bool = Zones.of(GameState.stage) == HOLE_ZONE and GameState.running and not GameState.finished 		and not droste.is_playing() and mode != Mode.INTRO and monument == null
 	if want and hole == null:
 		hole = SpacetimeView.new()
 		hole.sky_layer = HOLE_LAYER
@@ -1023,12 +1124,17 @@ func _on_gate_broken(n: int) -> void:
 	landscape.build_piece(n)
 	if hole and Zones.of(n) == HOLE_ZONE:
 		hole.tap(true)
+	if monument and Zones.of(n) == MONUMENT_ZONE:
+		monument.crack()
 
 
 ## The camera pulls back to take in the zone's ten barriers.
 func _on_zone_completed(z: int) -> void:
 	if z == HOLE_ZONE and hole and cinematics_enabled:
 		_fall_into_hole()
+		return
+	if z == MONUMENT_ZONE and monument and cinematics_enabled:
+		_monument_ending()
 		return
 	if z == STORY_AFTER_ZONE and cinematics_enabled and not GameState.cinemas.has(STORY_KEY):
 		_offer_story(z)
@@ -1227,6 +1333,11 @@ func _dev_jump(n: int) -> void:
 		GameState.cinematic = false
 	_hole_colour = -1
 	_drop_hole()
+	if _monument_end:
+		_monument_end = false
+		GameState.cinematic = false
+		Music.stop_feature()
+	_drop_monument()
 	_stop_cinematic(true)
 	if prologue:   # jumping somewhere skips the prologue and the warm-up
 		prologue.queue_free()

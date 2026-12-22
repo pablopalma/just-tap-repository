@@ -159,6 +159,10 @@ var _track_i := 0
 var _track_filter: AudioEffectLowPassFilter
 ## A ceiling on the theme's low-pass a scene can set (tools/spacetime.gd muffles it as you fall in).
 var muffle := 20000.0
+## A scene can hold the theme in a stretch of its own (s from its start): while `track_hold.y` > 0, on
+## the downbeat past y it goes back to x, so it keeps looping there until let go. The monument's climb
+## (chapter 9, main.gd) holds its piano until the chapter's last barrier lets the build come.
+var track_hold := Vector2.ZERO
 var _track_origin := 0.0   # clock time of the theme's position 0
 var _track_jumped := false
 
@@ -967,6 +971,8 @@ func _on_step() -> void:
 		if track == "dark" and not _track_jumped and _dark_step >= 2:
 			_track_jumped = true
 			_track_jump(float(Songs.TRACKS.dark.climax))
+		elif track_hold.y > 0.0 and _track_pos() > track_hold.y:
+			_track_jump(track_hold.x)
 		elif _track_pos() > (_streams[track] as AudioStream).get_length() - TRACK_TAIL:
 			_track_jump(float(Songs.TRACKS[track].bar0))
 	_accompany(_step)

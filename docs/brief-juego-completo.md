@@ -70,12 +70,12 @@ El juego completo ya corre de la barrera 1 a la **120**, con los 12 capítulos d
 | El color que vuelve | `Zones.COLOUR_AFTER`, `Zones.CHAPTER` | rojo tras el 2, verde tras el 4, azul tras el 6, amarillo tras el 10. **Provisorio:** la tinta (9) y la noche estrellada (10) todavía son azules |
 | Hacia dónde corre la línea | `Main.ZONE_ANGLE` | Estrella baja (180°), Alba y Luz suben |
 | Tono, tempo y acordes | `data/zones.gd` | Noche en menor (i VI iv v), Alba en mayor (I V vi IV) |
-| Los temas | `Songs.ZONE_TRACKS` | caps. 1–4 con su tema; **cap. 10 con *Before the Vastness***; el resto, la música generada hasta que lleguen los temas verde, azul y final |
-| Lo que falta al final de cada capítulo | `Zones.PENDING` | en las builds de desarrollo, un "falta: …" sobre la última barrera (la historia 2, el ave sanada, la caída al agujero…) |
+| Los temas | `Songs.ZONE_TRACKS` | caps. 1–4 con su tema; **cap. 9 con *What Breaks, Returns*** y **cap. 10 con *Before the Vastness***; el resto, la música generada hasta que lleguen los temas verde, azul y final |
+| Lo que falta al final de cada capítulo | `Zones.PENDING` | en las builds de desarrollo, un "falta: …" sobre la última barrera (la historia 2, la historia 3, el sol…) |
 | Recorrer los 12 de una | `tools/skeleton_test.tscn` | salta al final de cada capítulo, lo rompe y anota cómo queda el siguiente; termina en el final del juego |
 
 - Las formas de línea nuevas (bucle, marea, malla, grietas, agujero, saltos, convergencia) todavía no están: los capítulos 6–12 usan la línea normal con sus estrellas y ramas.
-- `audio/music/before_the_vastness.ogg` está excluido del export (`export_presets.cfg`) porque la demo no lo usa: el build del juego completo tiene que incluirlo.
+- `audio/music/before_the_vastness.ogg`, `audio/music/what_breaks_returns.ogg` y las voces `audio/voices/madre_*` están excluidos del export (`export_presets.cfg`) porque la demo no los usa: el build del juego completo tiene que incluirlos.
 - La curva de dificultad sigue siendo la de 100 barreras estirada: las 101–120 usan el multiplicador del último tramo. Falta rehacerla (§12).
 
 ---
@@ -118,7 +118,7 @@ Colores: gris (1–2), rojo (3–4), verde (5–6), azul (7–8), **tinta** (9),
 | 6 | **Fruto** | 51–60 | verde · luz | crecer | **tres ramas trenzadas que cantan como un coro** ✅ | tema verde 💡 | las ramas se funden en una flor 📝 + **historia 2** 💡 | puedes ser más de una cosa a la vez |
 | 7 | **Bosque** | 61–70 | azul · luz | tristeza | **la marea**: líneas que ondulan y respiran 📝 | tema azul 💡 | la marea baja y deja ver algo enterrado 💡 | la tristeza viene en olas |
 | 8 | **Cielo** | 71–80 | azul · luz | soltar | barreras que se disuelven si las dejas 📝; **la malla del espacio-tiempo** que se hunde bajo el peso de la luz, sin agujero, bajo el cielo azul 🧪 | tema azul (reutilizado) | **soltar**: la barrera que solo cae si no la tocas 📝 | no todo se pelea; se respira |
-| 9 | **Noche** | 81–90 | **tinta · oscuro** | miedo, quiebre | grietas, apagón, la sombra 📝 | *Light After the Dark* (variación) | **el ave sanada** vuelve a volar en dorado 📝 + **historia 3** 💡 | caerse está permitido; lo roto también guarda luz |
+| 9 | **Noche** | 81–90 | **tinta · oscuro** | miedo, quiebre | **el monumento**: la luz sube por la Madre de piedra arrodillada y la agrieta ✅ | *What Breaks, Returns* ✅ | **la Madre** se parte, se rearma de pie con las grietas en oro y le habla a la luz ✅ + **historia 3** 💡 | caerse está permitido; lo roto también guarda luz |
 | 10 | **Estrella** | 91–100 | noche estrellada → oro · **oscuro lindo** | rendirse a la luz | **el agujero negro**: la malla con un agujero colosal que se acerca ✅; **la órbita**: la espiral hacia abajo, con el agujero en el fondo ✅ | *Before the Vastness* ✅ | **la caída al agujero** hasta la luz blanca ✅: **el ave de estrellas despierta** y te lleva ✅ | dejarse llevar |
 | 11 | **Alba** | 101–110 | amarillo · luz | renacer | **los saltos**: subir de barrera en barrera tocando en el pulso 💡; líneas espejadas, al revés 💡 | tema final (primera parte) | el sol sale 💡 + **historia 4** 💡 | levantarse otra vez |
 | 12 | **Luz** | 111–120 | amarillo · luz | calidez, volver a casa | **la convergencia**: todas las formas juntas 💡; el coloso (120) 📝 | tema final 💡 + la carta ✅ | **el puntito vuelve al Padre**, al todo 💡 | estás en casa |
@@ -129,6 +129,15 @@ Colores: gris (1–2), rojo (3–4), verde (5–6), azul (7–8), **tinta** (9),
 
 Los dos son la misma familia de experiencia: la luz se mueve sola con la música y tú la acompañas tocando en el pulso, sin árbol ni barreras que romper. Por eso los pongo **seguidos, en el desenlace, y uno como espejo del otro**:
 
+- **Capítulo 9, Noche: el monumento.** La noche más dura: la luz trepa una estatua colosal, la Madre arrodillada con la cabeza baja, y la va agrietando. Al llegar arriba la piedra se parte, y los pedazos vuelven a juntarse en algo nuevo: la Madre de pie, con las grietas en oro, que toma la luz en la mano y le habla. Es la lección del capítulo hecha imagen: lo roto también guarda luz. ✅
+  - **En el juego (22/12/2026):** `scripts/world/monument_view.gd` (`MonumentView`), la misma vista que el prototipo de F1 (`tools/monument.tscn`, que ahora es solo una envoltura).
+    - **81–90, la subida:** al entrar al capítulo la vista cubre el mundo (en un `SubViewport` propio, porque tiene su cámara). Las notas de cada frase bajan por la piedra hacia la luz; cada nota acertada agrieta un poco la piedra alrededor, y cada barrera la agrieta más, con un anillo y un crujido. La luz sube un décimo del contorno por barrera, de la rodilla a la coronilla; la cámara arranca abierta a sus pies y se acerca hasta la cara. Es de noche, con la luna (el look azul, sin el atardecer rojo del prototipo).
+    - **La música:** suena *What Breaks, Returns* desde la 81. Mientras se juegan las 81–89, el tema se queda en su piano (del compás 9 al 16, de 24 a 48 s, en bucle con `Music.track_hold`); la 90 lo suelta y entra la subida del tema.
+    - **Al romper la 90:** la luz llega a la coronilla y la Madre se parte en el clímax del tema (si llega antes, espera hasta 12 s; si no, el tema salta). El oro corre por las grietas, los pedazos quedan flotando, la luz baja sola con una melodía y los pedazos se juntan a su paso en la Madre de pie. Ella abre los ojos, se agacha, toma la luz y le dice sus tres frases; la luz sigue su camino y una luz cálida lo cubre todo (unos 60 s). De ahí sale la zambullida en Estrella.
+    - **La duración:** con las frases normales, cada barrera dura unos 6 s tocando todo bien: la subida es corta, alrededor de 1 min, más el final. 
+    - `tools/monument_test.tscn` juega el capítulo solo y lo graba (`-- 88` empieza cerca de la cima).
+  - **Reemplaza** al "ave sanada" como acontecimiento final: la Madre dice lo mismo, y mejor. El ave de estrellas sigue en el capítulo 10.
+  - **Falta:** la historia 3; las voces de la Madre en español (hoy suenan las tres en inglés, con los subtítulos en español); quizás frases más largas para que la subida dure más; un sonido propio para el estallido.
 - **Capítulo 10, Estrella: el agujero negro y la espiral hacia abajo.** Después de la noche más dura (cap. 9), bajar hacia adentro, hacia la luz del fondo. Es entregarse: un agujero negro no se pelea, solo se deja que te lleve. ✅
   - **Niveles 1–6:** la malla del espacio-tiempo con un agujero negro colosal en el horizonte (estilo *Interstellar*). Barrera a barrera se acerca, la lente crece y el espacio se desdobla; al final la cámara baja sobre el disco y el agujero se alza como una cúpula. Suena *Before the Vastness* todo el capítulo.
   - **Desenlace (7–10):** la espiral hacia abajo, ya en órbita. Las notas acertadas dibujan el ave de estrellas.
@@ -183,7 +192,8 @@ La idea es no tener muchas canciones: **unos 10 temas**, varios usados en más d
 | *Rooted Light* | ✅ | cap. 2 |
 | *Reach Toward Light* (vals) | ✅ | cap. 3 |
 | *Starlit Drift* | ✅ | cap. 4 y **cap. 10** (la espiral, de noche) |
-| *Light After the Dark* | ✅ | cap. 5 (41–45) y **cap. 9** (una variación, o la misma más grave) |
+| *Light After the Dark* | ✅ | cap. 5 (41–45) |
+| *What Breaks, Returns* | ✅ | **cap. 9** (el monumento) |
 | *Sun Through the Leaves* | ✅ | las historias |
 | *Letter to the Player* | ✅ | la carta |
 | **Tema verde** | falta | caps. 5 (46–50) y 6 |

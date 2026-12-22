@@ -25,7 +25,7 @@ const PENDING := {
 	6: "las ramas se funden en una flor · historia 2",
 	7: "la marea baja y deja ver algo enterrado",
 	8: "soltar: la barrera que solo cae si no la tocas",
-	9: "el ave sanada vuelve a volar · historia 3",
+	9: "historia 3",
 	11: "el sol sale · historia 4",
 	12: "el puntito vuelve al Padre",
 }
