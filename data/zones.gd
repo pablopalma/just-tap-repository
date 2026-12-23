@@ -23,7 +23,6 @@ const CHAPTER := [0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4]
 const PENDING := {
 	3: "el anillo se abre en pétalos",
 	6: "las ramas se funden en una flor · historia 2",
-	8: "soltar: la barrera que solo cae si no la tocas",
 	9: "historia 3",
 	11: "historia 4",
 	12: "el diálogo final",

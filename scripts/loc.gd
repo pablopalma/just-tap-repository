@@ -21,6 +21,7 @@ const S := {
 	"story_no": {"es": "seguir", "en": "keep going"},
 	"zone_label": {"es": "zona %s · %s", "en": "zone %s · %s"},
 	"zone_done": {"es": "zona %s completa", "en": "zone %s complete"},
+	"let_go": {"es": "déjala pasar", "en": "let it pass"},
 	"colour_back": {"es": "el color vuelve", "en": "the colour returns"},
 	"tap_start": {"es": "toca para empezar", "en": "tap to begin"},
 	"continue": {"es": "continuar", "en": "continue"},

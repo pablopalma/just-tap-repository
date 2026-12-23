@@ -13,6 +13,10 @@ extends Node2D
 signal phrase_done(n: int, misses: int)
 ## A note of the phrase caught: its degree of the arrangement (the dark's cymatics take its figure).
 signal note_played(deg: int)
+## A note to let go (kind "s", Cielo's chapter): let pass untouched, it dissolves and counts
+## (released); touched, it is grabbed, and comes round again (grabbed).
+signal released
+signal grabbed
 ## The warm-up's lesson phrase is played (Warmup): the game itself begins.
 signal lesson_done
 
@@ -21,7 +25,9 @@ signal lesson_done
 const PLAY := {"window": 0.24, "speed": 82.0, "ahead": 4.0, "halves": true, "hold": true, "whole": false}
 const RELEASE := 0.5        # a long note is held for its beats less this
 const LEAD := 1.5           # at least this many beats before a phrase's first note
-## The phrases of each zone, simple to rich: [beats, kind], kind "n" a note, "r" a rest, "h" a long note.
+## The phrases of each zone, simple to rich: [beats, kind], kind "n" a note, "r" a rest, "h" a long note,
+## "s" a note to let go: it comes like the others, and counts only if it is not touched (it sounds on
+## its own as it passes).
 ## Barrier n of a zone plays phrase (n - 1) % size of its zone's list.
 const SETS := {
 	1: [
@@ -47,6 +53,20 @@ const SETS := {
 		[[1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "r"]],
 		[[0.5, "n"], [0.5, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "n"], [1, "n"], [1, "r"]],
 		[[1, "n"], [1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "r"]],
+	],
+	# Cielo (22/12/2026): letting go. Notes to let pass come in among the others, more and more, and the
+	# chapter's last barrier is all of them: it falls only if you do not touch it.
+	8: [
+		[[1, "n"], [1, "n"], [1, "n"], [1, "n"]],
+		[[1, "n"], [1, "n"], [2, "s"]],
+		[[1, "n"], [1, "s"], [1, "n"], [1, "s"]],
+		[[2, "h"], [1, "n"], [1, "s"]],
+		[[1, "n"], [1, "n"], [2, "s"], [1, "n"], [1, "n"], [2, "s"]],
+		[[1, "s"], [1, "n"], [1, "s"], [1, "n"], [2, "h"], [2, "s"]],
+		[[2, "s"], [1, "n"], [1, "n"], [2, "s"], [2, "h"]],
+		[[1, "n"], [1, "s"], [1, "n"], [1, "s"], [1, "n"], [1, "s"], [2, "h"]],
+		[[2, "h"], [2, "s"], [2, "h"], [2, "s"]],
+		[[2, "s"], [2, "s"], [2, "s"], [2, "s"], [4, "s"]],
 	],
 	# The black hole (Estrella, 11/11/2026): long, slow phrases over Before the Vastness, so the
 	# approach lasts about the theme (four bars each at first, five, then six in the spiral): long
@@ -144,6 +164,7 @@ var _sparks: Array[Dictionary] = []
 var _t := 0.0
 var _was_lesson := false
 var _passes := 0
+var _let := {}            # notes to let go already sounding on their own (beat -> true)
 
 
 func _m() -> Dictionary:
@@ -203,6 +224,7 @@ func _length() -> float:
 func _begin_pass(at: float) -> void:
 	_start = at
 	_caught = {}
+	_let = {}
 	if _m().whole:
 		_hits = 0
 
@@ -249,7 +271,12 @@ func _process(delta: float) -> void:
 		if lesson and _passes >= LESSON_PASSES:
 			_finish_lesson()
 	var m := _m()
-	for n in _notes(_start):
+	var notes := _notes(_start)
+	for i in notes.size():
+		var n: Array = notes[i]
+		if n[1] == "s":
+			_let_go(i, n, now)
+			continue
 		if now > n[0] + m.window and not _caught.has(n[0]):
 			_caught[n[0]] = false
 			_misses += 1
@@ -290,7 +317,7 @@ func tap() -> void:
 	var notes := _notes(_start)
 	for i in notes.size():
 		var n: Array = notes[i]
-		if _caught.has(n[0]):
+		if _caught.has(n[0]) or n[1] == "s":
 			continue
 		if absf(now - n[0]) <= _m().window:
 			_caught[n[0]] = true
@@ -301,7 +328,29 @@ func tap() -> void:
 			else:
 				_count(n)
 			return
+	# a note to let go, touched: grabbed, it comes round again
+	for n in notes:
+		if n[1] == "s" and not _caught.has(n[0]) and absf(now - n[0]) <= _m().window:
+			_caught[n[0]] = false
+			_misses += 1
+			Music.play_tap(0.02, false)
+			grabbed.emit()
+			return
 	Music.play_tap(0.05, false)
+
+
+## A note to let go: on its beat, untouched, it sounds on its own; past its window it is let go and
+## counts.
+func _let_go(i: int, n: Array, now: float) -> void:
+	if _caught.has(n[0]):
+		return
+	if now >= n[0] and not _let.has(n[0]):
+		_let[n[0]] = true
+		_play_note(i, n)
+	if now > n[0] + _m().window:
+		_caught[n[0]] = true
+		released.emit()
+		_count(n)
 
 
 func _count(_n: Array) -> void:
@@ -453,7 +502,8 @@ func _open_song(delta: float) -> void:
 
 
 ## The notes on their way, for a view that draws them its own way (SpacetimeView): {ahead (beats from
-## now), len (beats a long note is held, 0 a short one), state (0 coming, 1 missed, 2 held)}.
+## now), len (beats a long note is held, 0 a short one), state (0 coming, 1 missed, 2 held), still (a
+## note to let go)}.
 func upcoming() -> Array:
 	var out: Array = []
 	if not active:
@@ -470,7 +520,7 @@ func upcoming() -> Array:
 			if caught == true and not held:
 				continue
 			out.append({"ahead": ahead, "len": _held_len(n) if n[1] == "h" else 0.0,
-				"state": 2 if held else (1 if caught == false else 0)})
+				"state": 2 if held else (1 if caught == false else 0), "still": n[1] == "s"})
 	return out
 
 
@@ -518,6 +568,9 @@ func _draw() -> void:
 					continue
 			var r := lerpf(5.0, 9.5, 1.0 - clampf(ahead / m.ahead, 0.0, 1.0))
 			var col := ink.lerp(gold, smoothstep(2.0, 0.3, ahead))
+			if n[1] == "s":
+				_soft_ring(p, r * 1.2, col, a * 0.8, 3.0)   # to let go: hollow
+				continue
 			_soft_dot(p, r, col, a)
 	if _holding >= 0.0:
 		var pulse := 0.5 + 0.5 * sin(_t * 18.0)

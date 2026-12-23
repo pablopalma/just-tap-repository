@@ -114,6 +114,11 @@ var _monument_end := false
 const TIDE_ZONE := 7
 var tide: TideView
 var _tide_end := false
+## Cielo's chapter: letting go, in a sky of clouds; its last barrier falls only if you do not touch it
+## (scripts/world/sky_view.gd, PhraseLine's notes to let go).
+const SKY_ZONE := 8
+var sky: SkyView
+var _sky_end := false
 ## Alba's chapter: the jumps up into the dawn, one stone for every note caught, the sun coming up with
 ## the barriers; breaking the last, the sunrise (scripts/world/dawn_view.gd).
 const DAWN_ZONE := 11
@@ -246,6 +251,12 @@ func _build() -> void:
 		phrase_line.tip = tip
 		phrase_line.z_index = 4
 		phrase_line.phrase_done.connect(_on_phrase_done)
+		phrase_line.released.connect(func() -> void:
+			if sky:
+				sky.release())
+		phrase_line.grabbed.connect(func() -> void:
+			if sky:
+				sky.grab())
 		phrase_line.lesson_done.connect(func() -> void:
 			if warmup:
 				warmup.lesson_done(phrase_line._hits >= phrase_line._need))
@@ -258,6 +269,8 @@ func _build() -> void:
 				monument.tap(true)
 			if tide:
 				tide.tap(true)
+			if sky:
+				sky.tap(true)
 			if dawn:
 				dawn.jump()
 			if home:
@@ -417,6 +430,8 @@ func _press() -> void:
 			monument.tap(false)
 		if tide:
 			tide.tap(false)
+		if sky:
+			sky.tap(false)
 		if home:
 			home.tap(false)
 		phrase_line.tap()
@@ -670,8 +685,9 @@ func _process(delta: float) -> void:
 			and (warmup == null or warmup.phase == 1) and prologue == null and _pano <= 0.0
 		phrase_line.lesson = warmup != null and warmup.phase == 1
 		phrase_line.owns_air = warmup == null and prologue == null and not BuildFlags.is_dark(GameState.stage) \
-			and not GameState.finished and not _hole_fall and not _monument_end and not _tide_end and not _dawn_end and not _home_end   # the cinematics have the theme
+			and not GameState.finished and not _hole_fall and not _monument_end and not _tide_end and not _sky_end and not _dawn_end and not _home_end   # the cinematics have the theme
 	_tend_tide(delta)
+	_tend_sky(delta)
 	_tend_monument(delta)
 	_tend_dawn(delta)
 	_tend_home(delta)
@@ -912,6 +928,61 @@ func _drop_tide() -> void:
 		tide = null
 
 
+# --- The sky (chapter 8) -----------------------------------------------------
+
+## The sky comes in once the dive into its chapter is over and goes when the game leaves it (a jump).
+func _tend_sky(delta: float) -> void:
+	if _sky_end:
+		return
+	var want: bool = Zones.of(GameState.stage) == SKY_ZONE and GameState.running and not GameState.finished \
+		and not droste.is_playing() and mode != Mode.INTRO and tide == null
+	if want and sky == null:
+		sky = SkyView.new()
+		sky.layer = HOLE_LAYER
+		sky.climb = _chapter_k(SKY_ZONE)
+		sky.opened.connect(_on_sky_opened)
+		if phrase_line:
+			sky.notes = phrase_line.upcoming
+		add_child(sky)
+	if sky == null:
+		return
+	sky.shown = move_toward(sky.shown, 1.0 if want else 0.0, delta / HOLE_FADE)
+	if want:
+		sky.climb = _chapter_k(SKY_ZONE)
+		var k := 0.0
+		if phrase_line and phrase_line._need > 0 and phrase_line._stage == GameState.stage:
+			k = float(phrase_line._hits) / phrase_line._need
+		sky.wall = k
+	elif sky.shown <= 0.0:
+		_drop_sky()
+
+
+## The chapter's last barrier let go: the sky opens. The game waits and the HUD steps back.
+func _sky_ending() -> void:
+	_sky_end = true
+	GameState.cinematic = true
+	sky.shown = 1.0
+	sky.climb = 1.0
+	sky.open_sky()
+	create_tween().tween_property(hud, "modulate:a", 0.0, 2.0)
+
+
+## The wind has carried the light up into the open sky: the chapter's end goes on (the dive into Noche).
+func _on_sky_opened() -> void:
+	_flash(1.0, 3.5)
+	_drop_sky()
+	_sky_end = false
+	GameState.cinematic = false
+	create_tween().tween_property(hud, "modulate:a", 1.0, 2.0).set_delay(2.0)
+	_after_zone(SKY_ZONE)
+
+
+func _drop_sky() -> void:
+	if sky:
+		sky.queue_free()
+		sky = null
+
+
 # --- The monument (chapter 9) -------------------------------------------------
 
 ## The monument comes in once the dive into its chapter is over and goes when the game leaves it (a
@@ -921,7 +992,7 @@ func _tend_monument(delta: float) -> void:
 	if _monument_end:
 		return
 	var want: bool = Zones.of(GameState.stage) == MONUMENT_ZONE and GameState.running and not GameState.finished \
-		and not droste.is_playing() and mode != Mode.INTRO
+		and not droste.is_playing() and mode != Mode.INTRO and sky == null
 	if want and monument == null:
 		_monument_host = CanvasLayer.new()
 		_monument_host.layer = HOLE_LAYER
@@ -1310,6 +1381,8 @@ func _on_gate_broken(n: int) -> void:
 		monument.crack()
 	if tide and Zones.of(n) == TIDE_ZONE:
 		tide.swell()
+	if sky and Zones.of(n) == SKY_ZONE and n % 10 != 0:
+		sky.part()
 	if dawn and Zones.of(n) == DAWN_ZONE:
 		dawn.step()
 	if home and Zones.of(n) == HOME_ZONE and n < GameState.FINAL:
@@ -1325,6 +1398,9 @@ func _on_zone_completed(z: int) -> void:
 		return
 	if z == TIDE_ZONE and tide and cinematics_enabled:
 		_tide_ending()
+		return
+	if z == SKY_ZONE and sky and cinematics_enabled:
+		_sky_ending()
 		return
 	if z == MONUMENT_ZONE and monument and cinematics_enabled:
 		_monument_ending()
@@ -1548,6 +1624,10 @@ func _dev_jump(n: int) -> void:
 		_tide_end = false
 		GameState.cinematic = false
 	_drop_tide()
+	if _sky_end:
+		_sky_end = false
+		GameState.cinematic = false
+	_drop_sky()
 	if _dawn_end:
 		_dawn_end = false
 		GameState.cinematic = false
