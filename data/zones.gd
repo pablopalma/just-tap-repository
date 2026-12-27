@@ -21,7 +21,6 @@ const CHAPTER := [0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4]
 ## The skeleton (11/11/2026): what each zone's end is still missing from the brief (§5). Debug builds
 ## write it over the last barrier, so a run through the whole game shows where the holes are.
 const PENDING := {
-	3: "el anillo se abre en pétalos",
 	6: "las ramas se funden en una flor · historia 2",
 	9: "historia 3",
 	11: "historia 4",

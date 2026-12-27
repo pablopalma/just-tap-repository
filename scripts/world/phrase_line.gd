@@ -91,6 +91,15 @@ const SETS := {
 			[0.5, "n"], [1, "n"], [1, "n"], [1, "n"], [2, "h"], [2, "h"], [4, "h"]],
 	],
 }
+## Barriers with a phrase of their own instead of their zone's: the loop (Tallo's last three, 27/12/2026),
+## in the waltz's bars. The phrase is a lap of the ring, so they are long: four bars, four, then eight.
+const OWN := {
+	28: [[1, "n"], [1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "n"], [1, "n"], [1, "n"], [2, "h"], [1, "r"]],
+	29: [[1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [1, "n"], [1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "n"], [1, "n"],
+		[1, "r"]],
+	30: [[1, "n"], [1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [2, "h"], [1, "n"],
+		[1, "n"], [1, "n"], [1, "n"], [1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [2, "h"], [1, "n"], [3, "h"]],
+}
 ## The arrangement written for each phrase of SETS, note by note (rests left out), in degrees of the
 ## theme's pentatonic counted up from its tonic an octave up: 5 per octave, 0 the tonic, 2 the third,
 ## 3 the fifth, 5 the tonic again. A line that rises and falls through the zone, phrases asking and
@@ -197,7 +206,7 @@ func _set_phrase() -> void:
 	_was_lesson = lesson
 	_passes = 0
 	var set: Array = SETS.get(Zones.of(_stage), SETS[2])   # zones with none of their own play zone 2's
-	_phrase = LESSON if lesson else set[(_stage - 1) % set.size()]
+	_phrase = LESSON if lesson else OWN.get(_stage, set[(_stage - 1) % set.size()])
 	_misses = 0
 	_hits = 0   # each barrier starts its own count
 	_holding = -1.0
@@ -312,6 +321,7 @@ func tap() -> void:
 	if not active:
 		return
 	var now := _now()
+	Narrator._last_tap = GameState.clock   # they are here: no "I'll wait"
 	GameState.total_taps += 1
 	GameState.taps_at_gate += 1
 	var notes := _notes(_start)
@@ -354,6 +364,7 @@ func _let_go(i: int, n: Array, now: float) -> void:
 
 
 func _count(_n: Array) -> void:
+	Narrator._last_tap = GameState.clock   # a note let go counts as being here too
 	_hits += 1
 	GameState.beat_streak += 1
 	if lesson:
@@ -522,6 +533,23 @@ func upcoming() -> Array:
 			out.append({"ahead": ahead, "len": _held_len(n) if n[1] == "h" else 0.0,
 				"state": 2 if held else (1 if caught == false else 0), "still": n[1] == "s"})
 	return out
+
+
+## The phrase as a lap, for a view where the notes stand still and the light goes round (LoopView):
+## {stage, phase (0..1 through this pass, below 0 before the first), total (its beats), hits, notes: [{at
+## (0..1), len (of the lap, 0 a short one), state (0 coming, 1 missed, 2 held, 3 caught)}]}. Empty while
+## nothing is played.
+func lap() -> Dictionary:
+	if not active or lesson or _stage != GameState.stage:
+		return {}
+	var total := _length()
+	var notes: Array = []
+	for n in _notes(_start):
+		var caught: Variant = _caught.get(n[0], null)
+		var held: bool = n[1] == "h" and _holding >= 0.0 and absf(_holding - n[0]) < 0.01
+		notes.append({"at": (n[0] - _start) / total, "len": _held_len(n) / total if n[1] == "h" else 0.0,
+			"state": 2 if held else (3 if caught == true else (1 if caught == false else 0))})
+	return {"stage": _stage, "phase": (_now() - _start) / total, "total": total, "hits": _hits, "notes": notes}
 
 
 ## A point `d` px back along the line from the tip (and straight on below the line's start).

@@ -74,7 +74,7 @@ El juego completo ya corre de la barrera 1 a la **120**, con los 12 capítulos d
 | Lo que falta al final de cada capítulo | `Zones.PENDING` | en las builds de desarrollo, un "falta: …" sobre la última barrera (la historia 2, la historia 3, el diálogo final…) |
 | Recorrer los 12 de una | `tools/skeleton_test.tscn` | salta al final de cada capítulo, lo rompe y anota cómo queda el siguiente; termina en el final del juego |
 
-- Las formas de línea nuevas (bucle, marea, malla, grietas, agujero, saltos, convergencia) todavía no están: los capítulos 6–12 usan la línea normal con sus estrellas y ramas.
+- Las formas de línea nuevas (bucle, marea, grietas, agujero, saltos, convergencia) ya están; falta la malla bajo el cielo azul (capítulo 8) y el final del 6.
 - `audio/music/before_the_vastness.ogg`, `audio/music/the_other_side_of_the_dark.ogg`, `audio/music/what_breaks_returns.ogg` y las voces `audio/voices/madre_*` están excluidos del export (`export_presets.cfg`) porque la demo no los usa: el build del juego completo tiene que incluirlos.
 - La curva de dificultad sigue siendo la de 100 barreras estirada: las 101–120 usan el multiplicador del último tramo. Falta rehacerla (§12).
 
@@ -112,7 +112,7 @@ Colores: gris (1–2), rojo (3–4), verde (5–6), azul (7–8), **tinta** (9),
 |---|---|---|---|---|---|---|---|---|
 | 1 | **Semilla** | 1–10 | gris · luz | entumecimiento | línea recta que sube ✅ | *After the Hard Day* ✅ | la lección del ritmo: *"That's you."* ✅ | tocar con la música |
 | 2 | **Raíz** | 11–20 | gris · luz | algo chico que cuenta | línea hacia la derecha ✅ | *Rooted Light* ✅ | **el color vuelve** (rojo) ✅ | lo chico también cuenta |
-| 3 | **Tallo** | 21–30 | rojo · luz | enojo | la espiral ✅ + **el bucle**, un anillo que hay que romper 📝 | *Reach Toward Light* (vals) ✅ | el anillo se abre en pétalos 📝 | el enojo da vueltas; se suelta |
+| 3 | **Tallo** | 21–30 | rojo · luz | enojo | la espiral (21–27) ✅ + **el bucle** (28–30), un anillo que hay que romper ✅ | *Reach Toward Light* (vals) ✅ | el anillo se abre en pétalos ✅ | el enojo da vueltas; se suelta |
 | 4 | **Hoja** | 31–40 | rojo → noche estrellada · **oscuro lindo** | asombro | estrellas que se recorren como orquesta ✅ | *Starlit Drift* ✅ | **historia 1** (papá) ✅ y la noche se cierra: entra la oscuridad ✅ | no todo vuelve fácil |
 | 5 | **Flor** | 41–50 | **oscuro** → verde | caos, el ahora | la oscuridad y "el ahora" (41–45) ✅; nace la bifurcación (46–50) ✅ | *Light After the Dark* ✅ → tema verde 💡 | **la ballena despierta** ✅ | no estás solo; solo existe este momento |
 | 6 | **Fruto** | 51–60 | verde · luz | crecer | **tres ramas trenzadas que cantan como un coro** ✅ | tema verde 💡 | las ramas se funden en una flor 📝 + **historia 2** 💡 | puedes ser más de una cosa a la vez |
@@ -129,6 +129,13 @@ Colores: gris (1–2), rojo (3–4), verde (5–6), azul (7–8), **tinta** (9),
 
 Los dos son la misma familia de experiencia: la luz se mueve sola con la música y tú la acompañas tocando en el pulso, sin árbol ni barreras que romper. Por eso los pongo **seguidos, en el desenlace, y uno como espejo del otro**:
 
+- **Capítulo 3, Tallo: el bucle.** El enojo da vueltas; se suelta. ✅
+  - **En el juego (27/12/2026):** `scripts/world/loop_view.gd` (`LoopView`) y `shaders/loop_paper.gdshader`.
+    - **21–27:** la espiral, como antes.
+    - **28–29, el bucle:** la luz queda atrapada en un anillo rojo y lo recorre; una vuelta es una pasada de la frase. Aquí las notas están quietas sobre el anillo y es la luz la que pasa por ellas. Cada nota acertada rompe el tramo que le sigue; una perdida espera a la vuelta siguiente. Roto el anillo, se cierra otro más grande y más pesado, y el Padre dice *"Vuelve y vuelve, ¿no?"* (`vo_08`, que estaba grabada esperando esta mecánica).
+    - **30, los pétalos:** el tercer anillo no salta en pedazos: cada tramo se afloja y muestra oro. Con la última nota se abren hacia afuera y son los pétalos de una flor, con la luz en el medio, mientras suena *"El enojo es energía que todavía no encontró su camino"* (13 s). Del blanco sale la zambullida en Hoja.
+    - **Las frases:** las tres barreras tienen frases propias en compás de vals (`PhraseLine.OWN`): cuatro compases, cuatro y ocho.
+    - Está dentro de la demo (1–45). Prueba: `tools/loop_test.tscn` (`-- 28 miss` pierde las primeras notas).
 - **Capítulo 7, Bosque: la marea.** La tristeza viene en olas. ✅
   - **En el juego (22/12/2026):** `scripts/world/tide_view.gd` (`TideView`) y `shaders/tide_sky.gdshader`.
     - **61–70, la marea:** al entrar al capítulo la vista cubre el mundo: un cielo gris azulado y el mar de costado, con cinco líneas de agua en profundidad. La luz va sobre la ola del frente y las notas de cada frase llegan por la ola hacia ella. Las líneas ondulan y **respiran**: suben y bajan con una respiración lenta de 8 pulsos, crecen hacia la mitad del capítulo y se calman al final. Cada barrera rota manda una ola grande que cruza de izquierda a derecha.
@@ -201,7 +208,7 @@ El brief pide que cada capítulo se sienta como un **"flash" visual y sonoro**: 
 | Estrella | la luz se divide y recorre una estrella | ✅ | 2–4 y más |
 | Bifurcación trenzada | varias luces a la vez que se funden y separan | ✅ | 5–6 |
 | Geometría sagrada | figuras que se dibujan barrera a barrera | ✅ | 5 (el ahora) |
-| Bucle | un anillo de segmentos que hay que romper | 📝 | 3 |
+| Bucle | un anillo de segmentos que hay que romper | ✅ | 3 |
 | Líneas que ondulan | la línea fluye como agua, con la marea | 📝 | 7 |
 | **Malla del espacio-tiempo** | una malla se hunde bajo el "peso" de la luz al pasar (solo visual) | 🧪 | 8 |
 | **Agujero negro** | la malla con un agujero colosal que se acerca, su lente y la caída hasta la luz blanca | ✅ | 10 |

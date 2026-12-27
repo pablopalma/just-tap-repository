@@ -120,12 +120,12 @@ const LINES := {
 ## Reaching barrier n says the line once.
 ## The first one waits until barrier 6 (3/11/2026): at 3 it took control away 12 s into the game,
 ## while the beat's lesson was still talking.
-const ON_REACH := {6: "01", 8: "02", 14: "04", 24: "07", 35: "10", 44: "14", 55: "16", 64: "20",
+const ON_REACH := {6: "01", 8: "02", 14: "04", 24: "07", 29: "08", 35: "10", 44: "14", 55: "16", 64: "20",
 	75: "22", 84: "26", 95: "28"}
 
 ## Lines said on reaching their barrier without a cinematic (the game keeps going): at 8, two cinematics
-## in three barriers made players leave there (3/11/2026).
-const SPOKEN_ONLY := [8]
+## in three barriers made players leave there (3/11/2026). At 29 the loop has just closed again (LoopView).
+const SPOKEN_ONLY := [8, 29]
 
 ## Completing zone z (1..9); zone 10 is the ending.
 const ON_ZONE := {1: "03", 2: "06", 3: "09", 4: "12", 5: "15", 6: "18", 7: "21", 8: "24", 9: "27"}
@@ -138,7 +138,7 @@ const NOW := ["now_1", "now_2", "now_3", "now_4"]
 const ENDING := ["30", "31", "made", "32"]
 const IDLE := ["idle1", "idle2", "idle3"]
 
-# Lines 08, 13, 19 and 25 belong to chapter mechanics that are not in the game yet (§19).
+# Lines 13, 19 and 25 belong to chapter mechanics that are not in the game yet (§19).
 
 
 static func text(id: String, lang: String) -> String:

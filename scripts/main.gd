@@ -109,6 +109,12 @@ var monument: MonumentView
 var _monument_host: CanvasLayer
 var _monument_box: SubViewportContainer
 var _monument_end := false
+## Tallo's last three barriers: the loop, a ring the light goes round, one lap a phrase; broken, another
+## closes; the third opens into petals (scripts/world/loop_view.gd).
+const LOOP_ZONE := 3
+const LOOP_FROM := 28
+var loop: LoopView
+var _loop_end := false
 ## Bosque's chapter: the tide, the waves breathing, growing and calming; breaking the last, the tide
 ## goes out and shows the giant turtle buried in the sand (scripts/world/tide_view.gd).
 const TIDE_ZONE := 7
@@ -267,6 +273,8 @@ func _build() -> void:
 				hole.tap(true)
 			if monument:
 				monument.tap(true)
+			if loop:
+				loop.tap(true)
 			if tide:
 				tide.tap(true)
 			if sky:
@@ -428,6 +436,8 @@ func _press() -> void:
 			hole.tap(false)   # a note caught makes it a strong one (note_played)
 		if monument:
 			monument.tap(false)
+		if loop:
+			loop.tap(false)
 		if tide:
 			tide.tap(false)
 		if sky:
@@ -685,7 +695,8 @@ func _process(delta: float) -> void:
 			and (warmup == null or warmup.phase == 1) and prologue == null and _pano <= 0.0
 		phrase_line.lesson = warmup != null and warmup.phase == 1
 		phrase_line.owns_air = warmup == null and prologue == null and not BuildFlags.is_dark(GameState.stage) \
-			and not GameState.finished and not _hole_fall and not _monument_end and not _tide_end and not _sky_end and not _dawn_end and not _home_end   # the cinematics have the theme
+			and not GameState.finished and not _hole_fall and not _monument_end and not _loop_end and not _tide_end and not _sky_end and not _dawn_end and not _home_end   # the cinematics have the theme
+	_tend_loop(delta)
 	_tend_tide(delta)
 	_tend_sky(delta)
 	_tend_monument(delta)
@@ -876,6 +887,57 @@ func _on_story_done(_told: bool, z: int) -> void:
 	Narrator.hold = false
 	create_tween().tween_property(hud, "modulate:a", 1.0, 1.2)
 	_after_zone(z)
+
+
+# --- The loop (chapter 3) ----------------------------------------------------
+
+## The ring closes round the light at LOOP_FROM and goes when the game leaves it (a jump). A director
+## (the trailer) keeps the spiral.
+func _tend_loop(delta: float) -> void:
+	if _loop_end:
+		return
+	var want: bool = phrase_line != null and cinematics_enabled and Zones.of(GameState.stage) == LOOP_ZONE \
+		and GameState.stage >= LOOP_FROM and GameState.running and not GameState.finished \
+		and not droste.is_playing() and mode != Mode.INTRO
+	if want and loop == null:
+		loop = LoopView.new()
+		loop.layer = HOLE_LAYER
+		loop.ring = GameState.stage - LOOP_FROM
+		loop.lap = phrase_line.lap
+		loop.bloomed.connect(_on_loop_bloomed)
+		add_child(loop)
+	if loop == null:
+		return
+	loop.shown = move_toward(loop.shown, 1.0 if want else 0.0, delta / HOLE_FADE)
+	if want:
+		loop.ring = GameState.stage - LOOP_FROM
+	elif loop.shown <= 0.0:
+		_drop_loop()
+
+
+## The chapter's last barrier broken: the ring opens into petals. The game waits and the HUD steps back.
+func _loop_ending() -> void:
+	_loop_end = true
+	GameState.cinematic = true
+	loop.shown = 1.0
+	loop.open_petals()
+	create_tween().tween_property(hud, "modulate:a", 0.0, 2.0)
+
+
+## The flower is open, the light in its middle: the chapter's end goes on (the dive into Hoja).
+func _on_loop_bloomed() -> void:
+	_flash(1.0, 3.5)
+	_drop_loop()
+	_loop_end = false
+	GameState.cinematic = false
+	create_tween().tween_property(hud, "modulate:a", 1.0, 2.0).set_delay(2.0)
+	_after_zone(LOOP_ZONE)
+
+
+func _drop_loop() -> void:
+	if loop:
+		loop.queue_free()
+		loop = null
 
 
 # --- The tide (chapter 7) ----------------------------------------------------
@@ -1379,6 +1441,8 @@ func _on_gate_broken(n: int) -> void:
 		hole.tap(true)
 	if monument and Zones.of(n) == MONUMENT_ZONE:
 		monument.crack()
+	if loop and Zones.of(n) == LOOP_ZONE and n % 10 != 0:
+		loop.break_ring()
 	if tide and Zones.of(n) == TIDE_ZONE:
 		tide.swell()
 	if sky and Zones.of(n) == SKY_ZONE and n % 10 != 0:
@@ -1395,6 +1459,9 @@ func _on_gate_broken(n: int) -> void:
 func _on_zone_completed(z: int) -> void:
 	if z == HOLE_ZONE and hole and cinematics_enabled:
 		_fall_into_hole()
+		return
+	if z == LOOP_ZONE and loop and cinematics_enabled:
+		_loop_ending()
 		return
 	if z == TIDE_ZONE and tide and cinematics_enabled:
 		_tide_ending()
@@ -1620,6 +1687,10 @@ func _dev_jump(n: int) -> void:
 		GameState.cinematic = false
 		Music.stop_feature()
 	_drop_monument()
+	if _loop_end:
+		_loop_end = false
+		GameState.cinematic = false
+	_drop_loop()
 	if _tide_end:
 		_tide_end = false
 		GameState.cinematic = false
