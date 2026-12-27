@@ -106,12 +106,18 @@ const SETS := {
 }
 ## Barriers with a phrase of their own instead of their zone's: the loop (Tallo's last three, 27/12/2026),
 ## in the waltz's bars. The phrase is a lap of the ring, so they are long: four bars, four, then eight.
+## And the shoot out of the dark (Flor's second half, 27/12/2026): four bars, gentle again; the last, six.
 const OWN := {
 	28: [[1, "n"], [1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "n"], [1, "n"], [1, "n"], [2, "h"], [1, "r"]],
 	29: [[1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [1, "n"], [1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "n"], [1, "n"],
 		[1, "r"]],
 	30: [[1, "n"], [1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [2, "h"], [1, "n"],
 		[1, "n"], [1, "n"], [1, "n"], [1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [2, "h"], [1, "n"], [3, "h"]],
+	46: [[1, "n"], [1, "r"], [1, "n"], [1, "r"], [1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "r"], [1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "r"]],
+	47: [[1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "n"], [1, "n"], [1, "r"], [1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "n"], [2, "h"]],
+	48: [[1, "n"], [1, "n"], [1, "n"], [1, "n"], [2, "h"], [1, "n"], [1, "r"], [1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [1, "n"], [2, "h"], [2, "h"]],
+	49: [[2, "h"], [1, "n"], [1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [2, "h"], [2, "h"], [1, "n"], [1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [2, "h"]],
+	50: [[1, "n"], [1, "n"], [1, "n"], [1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [1, "n"], [1, "n"], [2, "h"], [2, "h"], [1, "n"], [1, "n"], [1, "n"], [1, "n"], [0.5, "n"], [0.5, "n"], [1, "n"], [1, "n"], [1, "r"], [4, "h"]],
 }
 ## The arrangement written for each phrase of SETS, note by note (rests left out), in degrees of the
 ## theme's pentatonic counted up from its tonic an octave up: 5 per octave, 0 the tonic, 2 the third,

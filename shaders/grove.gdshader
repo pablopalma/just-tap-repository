@@ -6,6 +6,7 @@ uniform float aspect = 1.7778;
 uniform float travel = 0.0;   // screen heights grown
 uniform float time = 0.0;
 uniform float open = 0.0;
+uniform float dim = 0.0;      // how much of the dark is left (Flor's shoot, just out of it)
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -58,6 +59,11 @@ void fragment() {
 	float r = 0.1 + 0.14 * hash(id + 3.0);
 	float on = smoothstep(0.55, 1.0, 0.5 + 0.5 * sin(time * (0.3 + hash(id + 5.0) * 0.5) + hash(id) * 40.0));
 	col += vec3(1.0, 0.94, 0.72) * smoothstep(r, r - 0.05, length(c)) * on * 0.12;
+	// out of the dark: deep green, the light coming in from above and a few lights left in the air
+	vec3 deep = col * col * vec3(0.1, 0.2, 0.17) + vec3(0.02, 0.045, 0.05);
+	deep += vec3(0.3, 0.42, 0.3) * pow(1.0 - UV.y, 2.5) * (1.0 - dim) * 0.8;
+	deep += vec3(0.75, 0.85, 0.55) * smoothstep(r * 0.4, 0.0, length(c)) * on * 0.5;
+	col = mix(col, deep, smoothstep(0.0, 0.85, dim));
 	float grain = noise(UV * vec2(aspect, 1.0) * 420.0) * 0.5 + noise(UV * 900.0) * 0.5;
 	col *= 0.965 + 0.055 * grain;
 	COLOR = vec4(col, 1.0);

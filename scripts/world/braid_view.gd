@@ -6,6 +6,9 @@ extends Node2D
 ## a leaf on its branch. Every barrier broken draws the three together for a moment, and the braid grows
 ## wider with the chapter. Breaking the last, the lights meet, and from where they met the branches weave
 ## a flower round the light, which ripens in the middle into a fruit: `ripened`.
+## Before it, `shoot` (Flor's second half, 46–50): out of the dark comes one green shoot; its first barrier
+## broken splits it in two, green and gold, and the light grows with them. The last draws the two lights
+## together, and the third is born there: `ripened`, and Fruto begins with three.
 ## The owner (main.gd) sets `climb` (0..1) and `notes` (PhraseLine.upcoming) and calls tap(caught),
 ## knot() on every barrier and bloom() on the last.
 
@@ -17,11 +20,17 @@ const TURN := 8.0            # beats of a whole turn of the braid
 const WIDE := Vector2(44.0, 128.0)  # px from the middle to a branch at its widest: at first, at the end
 const LEAF := 56.0           # px
 const END_TIME := 15.0
+const SHOOT_END := 6.5       # the shoot's end, shorter: the two meet and the third is born
 const MEET := 2.8            # seconds the lights take to come together
 const PETALS := 5            # of each branch in each ring of the flower
 const RINGS := [285.0, 205.0, 128.0]
 
 var layer := 3
+var shoot := false
+var split := false           # the shoot has already split in two
+var _count := 3
+var _split_at := -INF        # the beat it splits
+var _dim := 0.0              # how much of the dark is left
 var shown := 0.0
 var climb := 0.0
 var notes: Callable
@@ -60,11 +69,20 @@ func _ready() -> void:
 	_root.draw.connect(_draw_view)
 	_canvas.add_child(_root)
 	_climb = climb
+	_dim = 1.0 - climb if shoot else 0.0
+	if shoot:
+		_count = 2
+		_split_at = -INF if split else INF
 	_rng.seed = 6
 	_cols = [Color("#4f8a5e"), Color("#c99a3c"), Color("#4a7fa6")]
 	# it comes in already grown a little, with leaves on what is below
-	for i in 7:
-		_leaves.append(_leaf(i % 3, -0.7 * i - 0.8, 2.0))
+	for i in (3 if shoot else 7):
+		_leaves.append(_leaf(i % _count, -0.7 * i - 0.8, 2.0))
+
+
+## How much of the dark is left (the shoot), 1..0.
+func dim() -> float:
+	return _dim
 
 
 func tap(caught: bool) -> void:
@@ -82,13 +100,19 @@ func tap(caught: bool) -> void:
 	_rings.append({"p": _at(s, _b), "t": 0.0, "s": s})
 
 
-## A barrier broken: the three come together just ahead, and a breath of leaves goes off.
+## A barrier broken: the shoot splits, the first time; after that, the branches come together just ahead, and a breath of leaves goes off.
 func knot() -> void:
+	if shoot and _split_at == INF:
+		_split_at = _b
+		_rings.append({"p": _at(0, _b), "t": 0.0, "s": 1, "big": true})
+		_scatter(_at(0, _b), 22, Palette.GOLD)
+		Music.choir_swell()
+		return
 	_knots.append(_b + 2.6)
 	if _knots.size() > 6:
 		_knots.pop_front()
 	Music.choir_swell()
-	for s in 3:
+	for s in _count:
 		_glow[s] = 1.0
 		_scatter(_at(s, _b), 6, _cols[s])
 
@@ -114,6 +138,7 @@ func _scatter(p: Vector2, n: int, col: Color) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_climb = lerpf(_climb, climb, 1.0 - exp(-1.2 * delta))
+	_dim = 1.0 - _climb if shoot else 0.0
 	var beat := maxf(0.2, Music._s16() * 4.0)
 	_b += delta / beat * (1.0 if _end < 0.0 else 1.0 - smoothstep(0.0, MEET, _end))
 	for i in 3:
@@ -139,6 +164,7 @@ func _process(delta: float) -> void:
 	_mat.set_shader_parameter("travel", _b * PX / 720.0)
 	_mat.set_shader_parameter("time", _t)
 	_mat.set_shader_parameter("open", smoothstep(MEET, 9.0, _end))
+	_mat.set_shader_parameter("dim", _dim)
 	var a := clampf(shown, 0.0, 1.0)
 	_air.modulate.a = a
 	_root.modulate.a = a
@@ -152,6 +178,11 @@ func _tend_end(delta: float) -> void:
 		_rings.append({"p": _heart(), "t": 0.0, "s": 1, "big": true})
 		_scatter(_heart(), 24, Palette.GOLD)
 		Music.resolve_chord()
+	if shoot:
+		if _end >= SHOOT_END and not _done:
+			_done = true
+			ripened.emit()
+		return
 	# each branch sings as its petals go round, one after another, then all together
 	var due := int(clampf((_end - MEET - 0.3) / 0.5, 0.0, 9.0))
 	while _sung < due:
@@ -186,12 +217,17 @@ func _heart() -> Vector2:
 
 ## Which branch a note comes down: by its place in the bar, so it never changes while it comes.
 func _strand_of(n: Dictionary) -> int:
-	return posmod(roundi((Music._heard_time() / maxf(0.2, Music._s16() * 4.0) + float(n.ahead)) * 2.0), 3)
+	var beat := Music._heard_time() / maxf(0.2, Music._s16() * 4.0) + float(n.ahead)
+	if _count == 2:
+		return posmod(floori(beat + 0.05), 2)
+	return posmod(roundi(beat * 2.0), 3)
 
 
 ## How wide the braid is at beat b: drawn together at the knots, and at the end where the lights meet.
 func _wide(b: float) -> float:
-	var w := lerpf(WIDE.x, WIDE.y, _climb)
+	var w := lerpf(WIDE.x, WIDE.y, _climb * (0.6 if shoot else 1.0))
+	if shoot:
+		w *= smoothstep(0.0, 2.2, b - _split_at) if _split_at < INF else 0.0
 	for k in _knots:
 		w *= 1.0 - 0.94 * exp(-pow((b - k) / 0.8, 2.0))
 	if _end >= 0.0:
@@ -200,7 +236,7 @@ func _wide(b: float) -> float:
 
 
 func _phase(s: int, b: float) -> float:
-	return TAU * (b / TURN + s / 3.0)
+	return TAU * (b / TURN + s / float(_count))
 
 
 ## Branch s at beat b: up the screen as it grows.
@@ -211,24 +247,33 @@ func _at(s: int, b: float) -> Vector2:
 	return Vector2(_heart().x + sway + _wide(b) * sin(_phase(s, b)), _light_y() - (b - _b) * PX * _unit())
 
 
+## Branch s's colour at beat b: before the split there is only the green one.
+func _col(s: int, b: float) -> Color:
+	if not shoot:
+		return _cols[s]
+	return _cols[0].lerp(_cols[s], smoothstep(0.0, 2.0, b - _split_at) if _split_at < INF else 0.0).lightened(0.25 * _dim)
+
+
 func _draw_view() -> void:
 	var vp := get_viewport_rect().size
 	var u := _unit()
 	var fade := 1.0 - smoothstep(0.0, 1.6, _end)
 	# the way ahead, faint
 	if fade > 0.0:
-		for s in 3:
+		for s in _count:
 			var pts := PackedVector2Array()
 			for i in 45:
 				pts.append(_at(s, _b + i * 0.25))
-			_root.draw_polyline(pts, Color(_cols[s], 0.26 * fade), 1.8 * u, true)
+			_root.draw_polyline(pts, Color(_col(s, _b), (0.26 + 0.2 * _dim) * fade), 1.8 * u, true)
 	for l in _leaves:
 		_draw_leaf(l, u)
 	_draw_grown(vp, u)
 	if _end < 0.0:
 		_draw_notes(u)
-	if _end > MEET:
+	if _end > MEET and not shoot:
 		_draw_flower(u)
+	elif _end > MEET:
+		_draw_third(u)
 	for m in _dust:
 		var k: float = m.t / m.life
 		_root.draw_circle(m.p, m.r * (1.0 - 0.4 * k), Color(m.col, 0.8 * (1.0 - k)))
@@ -239,7 +284,7 @@ func _draw_view() -> void:
 		_root.draw_arc(m.p, lerpf(10.0, 320.0 if big else 46.0, e) * u, 0.0, TAU, 90 if big else 40, Color(Palette.GOLD if big else _cols[m.s], 0.85 * (1.0 - k)), (3.5 if big else 2.2) * u, true)
 	_draw_lights(u)
 	if _end >= 0.0:
-		var w := smoothstep(END_TIME - 2.2, END_TIME, _end)
+		var w := smoothstep((SHOOT_END if shoot else END_TIME) - (1.4 if shoot else 2.2), SHOOT_END if shoot else END_TIME, _end)
 		if w > 0.0:
 			_root.draw_rect(Rect2(Vector2.ZERO, vp), Color(1.0, 0.985, 0.95, w))
 
@@ -252,7 +297,7 @@ func _draw_grown(vp: Vector2, u: float) -> void:
 	var b := floorf(from / step) * step   # stretches fixed to the branch, so nothing shimmers
 	while b < _b:
 		var b1 := minf(b + step, _b)
-		var order := [0, 1, 2]
+		var order := range(_count)
 		order.sort_custom(func(x: int, y: int) -> bool: return cos(_phase(x, b)) < cos(_phase(y, b)))
 		for s in order:
 			var near: float = 0.5 + 0.5 * cos(_phase(s, b))
@@ -260,9 +305,9 @@ func _draw_grown(vp: Vector2, u: float) -> void:
 			for i in 5:
 				pts.append(_at(s, lerpf(b - 0.03, b1 + 0.03, i / 4.0)))
 			var w := lerpf(4.0, 7.5, near) * u
-			_root.draw_polyline(pts, Color(0.93, 0.94, 0.86, 0.85), w + 4.5 * u, true)
-			_root.draw_polyline(pts, _cols[s].lightened(0.22 * (1.0 - near)), w, true)
-			_root.draw_polyline(pts, Color(_cols[s].lightened(0.45), 0.5), w * 0.3, true)
+			_root.draw_polyline(pts, Color(Color(0.93, 0.94, 0.86).lerp(Color(0.05, 0.1, 0.09), _dim), 0.85), w + 4.5 * u, true)
+			_root.draw_polyline(pts, _col(s, b).lightened(0.22 * (1.0 - near)), w, true)
+			_root.draw_polyline(pts, Color(_col(s, b).lightened(0.45), 0.5), w * 0.3, true)
 		b += step
 
 
@@ -286,7 +331,7 @@ func _draw_leaf(l: Dictionary, u: float) -> void:
 	for i in range(7, 0, -1):
 		var x := i / 8.0
 		pts.append(p + d * size * x - n * size * 0.24 * sin(PI * pow(x, 0.75)))
-	var col: Color = _cols[l.s]
+	var col: Color = _col(l.s, l.b)
 	_root.draw_colored_polygon(pts, Color(col.lightened(0.25), 0.72))
 	pts.append(pts[0])
 	_root.draw_polyline(pts, Color(col.darkened(0.2), 0.6), 1.3 * u, true)
@@ -300,7 +345,7 @@ func _draw_notes(u: float) -> void:
 		var s := _strand_of(n)
 		var near := 1.0 - clampf(ahead / 5.0, 0.0, 1.0)
 		var a := smoothstep(0.0, 0.25, near) * (0.3 if n.state == 1 else 1.0)
-		var col: Color = _cols[s].lerp(Palette.GOLD, smoothstep(0.6, 0.97, near))
+		var col: Color = _col(s, _b + ahead).lerp(Palette.GOLD, smoothstep(0.6, 0.97, near))
 		if n.len > 0.0:
 			var from := _b if n.state == 2 else _b + ahead
 			var to: float = _b + ahead + n.len
@@ -320,19 +365,19 @@ func _draw_notes(u: float) -> void:
 
 func _draw_lights(u: float) -> void:
 	var one := smoothstep(MEET - 0.6, MEET, _end)
-	for s in 3:
+	for s in _count:
 		var g: float = _glow[s]
 		var p := _at(s, _b) if _end < MEET else _heart()
-		var col: Color = _cols[s].lerp(Palette.GOLD, 0.35 + 0.65 * maxf(g, one))
+		var col: Color = _col(s, _b).lerp(Palette.GOLD, 0.35 + 0.65 * maxf(g, one))
 		for i in 5:
 			var k := i / 4.0
 			_root.draw_circle(p, lerpf(34.0 + 18.0 * g, 10.0, k) * u, Color(col.lightened(0.3), 0.09 * (0.5 + k)))
 		if _end < 0.0:   # where its notes land
-			_root.draw_arc(p, 14.0 * u, 0.0, TAU, 36, Color(_cols[s], 0.7), 2.0 * u, true)
+			_root.draw_arc(p, 14.0 * u, 0.0, TAU, 36, Color(_col(s, _b), 0.7), 2.0 * u, true)
 		_root.draw_circle(p, (7.0 + 2.5 * g) * u, Color(1.0, 0.98, 0.9))
 		_root.draw_circle(p, 3.6 * u, col.darkened(0.1))
 	# the light ripens: a round fruit of gold in the heart of the flower
-	var ripe := smoothstep(7.5, 11.5, _end)
+	var ripe := smoothstep(7.5, 11.5, _end) if not shoot else 0.0
 	if ripe > 0.0:
 		var c := _heart()
 		var r := lerpf(8.0, 50.0, ripe) * (1.0 + 0.025 * sin(_t * 2.6)) * u
@@ -342,6 +387,23 @@ func _draw_lights(u: float) -> void:
 		for i in 14:   # its roundness, lit from above
 			var k := i / 13.0
 			_root.draw_circle(c + Vector2(-0.22, -0.28) * r * k, r * (1.0 - 0.88 * k), Color("#d98f35").lerp(Color("#fff3cf"), pow(k, 0.8)))
+
+
+## The shoot's end: from where the two lights met, three branches open upwards, the blue one new.
+func _draw_third(u: float) -> void:
+	var c := _heart()
+	var p := smoothstep(0.0, 1.0, clampf((_end - MEET) / 2.6, 0.0, 1.0))
+	for s in 3:
+		var pts := PackedVector2Array()
+		for i in 33:
+			var k := p * i / 32.0
+			pts.append(c + Vector2((s - 1) * 95.0 * sin(PI * 0.5 * k) + 16.0 * sin(k * 5.0 + s * 2.0) * k, -230.0 * k) * u)
+		var col := _cols[[0, 2, 1][s]]
+		_root.draw_polyline(pts, Color(0.96, 0.96, 0.88, 0.8), 10.0 * u, true)
+		_root.draw_polyline(pts, col, 6.0 * u, true)
+		_root.draw_circle(pts[-1], 13.0 * u, Color(col.lightened(0.3), 0.3))
+		_root.draw_circle(pts[-1], 7.0 * u, Color(1.0, 0.98, 0.9))
+		_root.draw_circle(pts[-1], 3.6 * u, col.darkened(0.1))
 
 
 ## The flower: in each ring, every branch goes round once as a line of petals, drawn both ways from the

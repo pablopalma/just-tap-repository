@@ -118,7 +118,13 @@ var _loop_end := false
 ## Fruto's chapter: the braid, three branches growing at once with the notes among them; breaking the
 ## last, they weave a flower and the light ripens in it (scripts/world/braid_view.gd).
 const BRAID_ZONE := 6
+## Where it is born: Flor's second half, out of the dark. One shoot that splits in two (its `shoot`).
+const SHOOT_ZONE := 5
+const SHOOT_LAYER := 7       # over the darkness it comes out of, under the HUD
+const HUD_PALE := 4.6        # the HUD's ink times this is paper: read on a dark view
 var braid: BraidView
+## The dark is over (its last barrier broke): the chaos settles and the whale wakes and leaves.
+var _settling := false
 var _braid_end := false
 ## Bosque's chapter: the tide, the waves breathing, growing and calming; breaking the last, the tide
 ## goes out and shows the giant turtle buried in the sand (scripts/world/tide_view.gd).
@@ -701,10 +707,11 @@ func _process(delta: float) -> void:
 			and not GameState.cinematic and not _cine and not _now and not _story and not droste.is_playing() \
 			and (warmup == null or warmup.phase == 1) and prologue == null and _pano <= 0.0
 		phrase_line.lesson = warmup != null and warmup.phase == 1
-		phrase_line.owns_air = warmup == null and prologue == null and not BuildFlags.is_dark(GameState.stage) \
+		phrase_line.owns_air = warmup == null and prologue == null and not BuildFlags.is_dark(GameState.stage) and not _dark \
 			and not GameState.finished and not _hole_fall and not _monument_end and not _loop_end and not _braid_end and not _tide_end and not _sky_end and not _dawn_end and not _home_end   # the cinematics have the theme
 	_tend_loop(delta)
 	_tend_braid(delta)
+	_tend_hud_ink()
 	_tend_tide(delta)
 	_tend_sky(delta)
 	_tend_monument(delta)
@@ -950,30 +957,59 @@ func _drop_loop() -> void:
 
 # --- The braid (chapter 6) ---------------------------------------------------
 
+## The HUD is ink on paper; where the world is in its negative (the night, the dark), the shoot still
+## dark, or the view is the Mother's night or the black hole, it turns pale so it can be read.
+func _tend_hud_ink() -> void:
+	var pale := smoothstep(0.3, 0.7, darkness.invert)
+	if braid:
+		pale = maxf(pale, smoothstep(0.3, 0.6, braid.dim()) * braid.shown)
+	if monument and _monument_box:
+		pale = maxf(pale, _monument_box.modulate.a)
+	if hole:
+		pale = maxf(pale, hole.shown)
+	hud.modulate = Color(Color.WHITE.lerp(Color(HUD_PALE, HUD_PALE, HUD_PALE), pale), hud.modulate.a)
+
+
+## How far along the shoot is (Flor's second half), 0..1.
+func _shoot_k() -> float:
+	return clampf((_chapter_k(SHOOT_ZONE) - 0.5) * 2.0, 0.0, 1.0)
+
+
 ## The braid comes in once the dive into its chapter is over and goes when the game leaves it (a jump).
+## Before it, once the dark has gone, the shoot it grows from (46–50).
 func _tend_braid(delta: float) -> void:
 	if _braid_end:
 		return
-	var want: bool = phrase_line != null and cinematics_enabled and Zones.of(GameState.stage) == BRAID_ZONE \
+	var zone := Zones.of(GameState.stage)
+	var shoot := zone == SHOOT_ZONE and not BuildFlags.is_dark(GameState.stage) and not _dark
+	var want: bool = phrase_line != null and cinematics_enabled and (zone == BRAID_ZONE or shoot) \
 		and GameState.running and not GameState.finished and not droste.is_playing() and mode != Mode.INTRO
+	if want and braid and braid.shoot != shoot:
+		_drop_braid()   # a jump from one to the other
 	if want and braid == null:
 		braid = BraidView.new()
-		braid.layer = HOLE_LAYER
-		braid.climb = _chapter_k(BRAID_ZONE)
+		braid.layer = SHOOT_LAYER if shoot else HOLE_LAYER
+		braid.shoot = shoot
+		braid.split = GameState.stage > BuildFlags.DARK_LAST + 1
+		braid.climb = _shoot_k() if shoot else _chapter_k(BRAID_ZONE)
 		braid.notes = phrase_line.upcoming
 		braid.ripened.connect(_on_braid_ripened)
 		add_child(braid)
-		Narrator.say("13")
+		if not shoot:
+			Narrator.say("13")
 	if braid == null:
 		return
+	if braid.shoot and braid.shown >= 1.0 and darkness.invert > 0.0 and not _dark:
+		darkness.amount = 0.0   # the shoot covers it now: the dark is over behind it
+		darkness.invert = 0.0
 	braid.shown = move_toward(braid.shown, 1.0 if want else 0.0, delta / HOLE_FADE)
 	if want:
-		braid.climb = _chapter_k(BRAID_ZONE)
+		braid.climb = _shoot_k() if shoot else _chapter_k(BRAID_ZONE)
 	elif braid.shown <= 0.0:
 		_drop_braid()
 
 
-## The chapter's last barrier broken: the branches weave the flower. The game waits and the HUD steps back.
+## The chapter's last barrier broken: the branches weave the flower (or, in Flor, the third is born). The game waits and the HUD steps back.
 func _braid_ending() -> void:
 	_braid_end = true
 	GameState.cinematic = true
@@ -989,7 +1025,7 @@ func _on_braid_ripened() -> void:
 	_braid_end = false
 	GameState.cinematic = false
 	create_tween().tween_property(hud, "modulate:a", 1.0, 2.0).set_delay(2.0)
-	_after_zone(BRAID_ZONE)
+	_after_zone(Zones.of(GameState.stage - 1))   # the barrier broken is the one before
 	_return_colour()
 
 
@@ -1480,10 +1516,12 @@ func _on_gate_broken(n: int) -> void:
 		night.light(n)  # at night the barriers are stars
 	for c in creatures:
 		c.light(n)
-	if BuildFlags.DEMO and n == BuildFlags.DARK_FROM - 1:
+	if n == BuildFlags.DARK_FROM - 1:
 		# The colour of the zone comes back for a moment… then the dark.
 		get_tree().create_timer(EVENT_TIME * 0.7).timeout.connect(_enter_dark.bind(false))
-	elif _dark and n < BuildFlags.DEMO_LAST:
+	elif _dark and n == BuildFlags.DARK_LAST and not BuildFlags.DEMO:
+		_settle_dark()   # (the demo's own ending does it there: _on_demo_finished)
+	elif _dark and n < BuildFlags.DARK_LAST:
 		_dark_step(n)
 		if _now:
 			Narrator.say_now(VoiceLines.NOW[n - BuildFlags.now_from() + 1])
@@ -1507,7 +1545,7 @@ func _on_gate_broken(n: int) -> void:
 		monument.crack()
 	if loop and Zones.of(n) == LOOP_ZONE and n % 10 != 0:
 		loop.break_ring()
-	if braid and Zones.of(n) == BRAID_ZONE and n % 10 != 0:
+	if braid and Zones.of(n) in [SHOOT_ZONE, BRAID_ZONE] and n % 10 != 0:
 		braid.knot()
 	if tide and Zones.of(n) == TIDE_ZONE:
 		tide.swell()
@@ -1529,7 +1567,7 @@ func _on_zone_completed(z: int) -> void:
 	if z == LOOP_ZONE and loop and cinematics_enabled:
 		_loop_ending()
 		return
-	if z == BRAID_ZONE and braid and cinematics_enabled:
+	if z in [SHOOT_ZONE, BRAID_ZONE] and braid and cinematics_enabled:
 		_braid_ending()
 		return
 	if z == TIDE_ZONE and tide and cinematics_enabled:
@@ -1867,7 +1905,7 @@ func _enter_final(immediate: bool) -> void:
 
 ## How much chaos at the current barrier: full when the dark begins, calmer with each barrier.
 func _dark_level() -> float:
-	var k := float(GameState.stage - BuildFlags.DARK_FROM) / float(BuildFlags.DEMO_LAST - BuildFlags.DARK_FROM)
+	var k := float(GameState.stage - BuildFlags.DARK_FROM) / float(BuildFlags.DARK_LAST - BuildFlags.DARK_FROM)
 	return lerpf(1.0, 0.35, clampf(k, 0.0, 1.0))
 
 
@@ -1914,7 +1952,7 @@ func _dark_step(n: int) -> void:
 	camera.add_trauma(0.3)
 
 
-## Reaching the demo's last barriers in the dark plays the "now" cinematic, once per run.
+## Reaching the dark's last barriers plays the "now" cinematic, once per run.
 func _maybe_now() -> void:
 	if not cinematics_enabled or GameState.cinemas.has(BuildFlags.now_from()):
 		return
@@ -1924,7 +1962,7 @@ func _maybe_now() -> void:
 
 ## Bars in, HUD out; the chaos quiets, and from here the tip goes on alone: one hit on every beat,
 ## a rising arpeggio on every half beat, each barrier giving way in NOW_HITS hits with its figure
-## drawn whole. The voice says one line per barrier; the last one breaking ends the demo.
+## drawn whole. The voice says one line per barrier; the last one breaking ends the dark.
 func _begin_now() -> void:
 	if not _dark or GameState.finished or GameState.stage != BuildFlags.now_from() or _now:
 		return
@@ -1980,13 +2018,20 @@ func _on_quake(strength: float) -> void:
 	landscape.break_to(minf(1.0, landscape.broken + 0.05 + 0.12 * strength))
 
 
-## The demo's last barrier broke: the chaos finds its order, the cracks fill with gold, and
-## something awakens.
+## The demo's last barrier broke: the dark settles, and the demo ends once the whale is gone.
 func _on_demo_finished() -> void:
+	_demo_end = true
+	_settle_dark()
+
+
+## The dark's last barrier broke: the chaos finds its order, the cracks fill with gold, and something
+## awakens. The game waits until it is gone (_on_whale_gone).
+func _settle_dark() -> void:
 	if _now:
 		Narrator.say_now(VoiceLines.NOW[VoiceLines.NOW.size() - 1])
 	_end_now()
-	_demo_end = true
+	_settling = true
+	GameState.cinematic = true
 	crumble.active = false  # what is already falling keeps falling
 	# Step back to take in the mandala around the tip.
 	mode = Mode.EVENT
@@ -2002,7 +2047,7 @@ func _on_demo_finished() -> void:
 
 
 func _on_chaos_settled() -> void:
-	if not _demo_end:
+	if not _settling:
 		return
 	Music.resolve_chord()  # major, on the dark's root: the zone's dominant…
 	Music.dark = false     # …so the zone's own key that follows feels like coming home (V → I)
@@ -2018,6 +2063,8 @@ func _on_chaos_settled() -> void:
 
 
 func _awaken() -> void:
+	if not _settling:
+		return   # a jump left it behind
 	if whale.sleeping:
 		whale.wake()  # all its stars lit: it fills with light where it slept and swims on
 	else:
@@ -2026,20 +2073,36 @@ func _awaken() -> void:
 
 
 func _on_whale_passing() -> void:
+	if not _demo_end:
+		return   # the full game: the light comes back little by little, with the shoot
 	darkness.to(0.0, 6.0)
 	darkness.invert_to(0.0, 6.0)
 
 
 func _on_whale_gone() -> void:
+	if not _settling:
+		return   # the dev menu's whale
+	_settling = false
+	GameState.cinematic = false
 	_dark = false
 	chaos.stop()
 	crumble.stop()
 	cinema.show_bars(false, 1.2)
-	_enter_final(false)
+	if _demo_end:
+		_enter_final(false)
+		return
+	# The full game goes on: out of the dark, the first green shoot (_tend_braid).
+	subtitle.cinema = false
+	mode = Mode.PLAY
+	Narrator._last_tap = GameState.clock   # they were watching, not away
+	create_tween().tween_property(hud, "modulate:a", 1.0, 2.0)
 
 
 func _clear_dark() -> void:
 	_end_now()
+	if _settling:
+		_settling = false
+		GameState.cinematic = false
 	night.reset()
 	for c in creatures:
 		c.reset()

@@ -126,9 +126,9 @@ func _tween_music(db: float, time: float) -> void:
 
 func _on_gate_broken(n: int) -> void:
 	var reached := n + 1
-	if BuildFlags.DEMO and reached == BuildFlags.DARK_FROM:
+	if reached == BuildFlags.DARK_FROM:
 		say(VoiceLines.DEMO_ENDING[0])  # the dark comes in
-	# In the demo's dark the voice stays quiet: the chaos speaks for itself.
+	# In the dark the voice stays quiet: the chaos speaks for itself.
 	if VoiceLines.ON_REACH.has(reached) and not BuildFlags.is_dark(reached):
 		say(VoiceLines.ON_REACH[reached])
 

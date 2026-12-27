@@ -965,7 +965,7 @@ func _on_step() -> void:
 		_play_choir()
 	if dark and _step % 16 == 0:
 		var from := BuildFlags.DARK_FROM
-		dark_light = clampf(float(GameState.stage - from) / float(BuildFlags.DEMO_LAST - from), 0.0, 1.0)
+		dark_light = clampf(float(GameState.stage - from) / float(BuildFlags.DARK_LAST - from), 0.0, 1.0)
 		_dark_step = _dark_step_for(dark_light)
 	if track != "" and _track_bar_start():
 		if track == "dark" and not _track_jumped and _dark_step >= 2:

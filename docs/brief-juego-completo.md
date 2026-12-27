@@ -75,7 +75,7 @@ El juego completo ya corre de la barrera 1 a la **120**, con los 12 capítulos d
 | Recorrer los 12 de una | `tools/skeleton_test.tscn` | salta al final de cada capítulo, lo rompe y anota cómo queda el siguiente; termina en el final del juego |
 
 - Las formas de línea nuevas (bucle, marea, grietas, agujero, saltos, convergencia) ya están; falta la malla bajo el cielo azul (capítulo 8).
-- Las estrellas-circuito y las bifurcaciones de antes no se juegan desde que cada barrera es una frase (`GameState._enter_stage`); el capítulo 6 ya tiene su versión con frases (la trenza), las 46–50 y las estrellas todavía no.
+- Las estrellas-circuito y las bifurcaciones de antes no se juegan desde que cada barrera es una frase (`GameState._enter_stage`); las bifurcaciones ya tienen su versión con frases (el brote, 46–50, y la trenza, 51–60); las estrellas todavía no.
 - `audio/music/before_the_vastness.ogg`, `audio/music/the_other_side_of_the_dark.ogg`, `audio/music/what_breaks_returns.ogg` y las voces `audio/voices/madre_*` están excluidos del export (`export_presets.cfg`) porque la demo no los usa: el build del juego completo tiene que incluirlos.
 - La curva de dificultad sigue siendo la de 100 barreras estirada: las 101–120 usan el multiplicador del último tramo. Falta rehacerla (§12).
 
@@ -115,7 +115,7 @@ Colores: gris (1–2), rojo (3–4), verde (5–6), azul (7–8), **tinta** (9),
 | 2 | **Raíz** | 11–20 | gris · luz | algo chico que cuenta | línea hacia la derecha ✅ | *Rooted Light* ✅ | **el color vuelve** (rojo) ✅ | lo chico también cuenta |
 | 3 | **Tallo** | 21–30 | rojo · luz | enojo | la espiral (21–27) ✅ + **el bucle** (28–30), un anillo que hay que romper ✅ | *Reach Toward Light* (vals) ✅ | el anillo se abre en pétalos ✅ | el enojo da vueltas; se suelta |
 | 4 | **Hoja** | 31–40 | rojo → noche estrellada · **oscuro lindo** | asombro | estrellas que se recorren como orquesta ✅ | *Starlit Drift* ✅ | **historia 1** (papá) ✅ y la noche se cierra: entra la oscuridad ✅ | no todo vuelve fácil |
-| 5 | **Flor** | 41–50 | **oscuro** → verde | caos, el ahora | la oscuridad y "el ahora" (41–45) ✅; nace la bifurcación (46–50) ✅ | *Light After the Dark* ✅ → tema verde 💡 | **la ballena despierta** ✅ | no estás solo; solo existe este momento |
+| 5 | **Flor** | 41–50 | **oscuro** → verde | caos, el ahora | la oscuridad y "el ahora" (41–45) ✅; el brote que se divide en dos y trae la luz (46–50) ✅ | *Light After the Dark* ✅ → tema verde 💡 | **la ballena despierta** ✅ | no estás solo; solo existe este momento |
 | 6 | **Fruto** | 51–60 | verde · luz | crecer | **la trenza**: tres ramas que crecen a la vez, con las notas repartidas entre ellas ✅ | tema verde 💡 | las ramas se funden en una flor y la luz madura en fruto ✅ + **historia 2** 💡 | puedes ser más de una cosa a la vez |
 | 7 | **Bosque** | 61–70 | azul · luz | tristeza | **la marea**: líneas que ondulan y respiran ✅ | tema azul 💡 | la marea baja y deja ver algo enterrado: **la tortuga gigante** ✅ | la tristeza viene en olas |
 | 8 | **Cielo** | 71–80 | azul · luz | soltar | **soltar**: notas que caen si las dejas pasar, en un cielo de nubes ✅; **la malla del espacio-tiempo** bajo el cielo azul 🧪 | tema azul (reutilizado) | **soltar**: la barrera que solo cae si no la tocas ✅ | no todo se pelea; se respira |
@@ -137,6 +137,13 @@ Los dos son la misma familia de experiencia: la luz se mueve sola con la música
     - **30, los pétalos:** el tercer anillo no salta en pedazos: cada tramo se afloja y muestra oro. Con la última nota se abren hacia afuera y son los pétalos de una flor, con la luz en el medio, mientras suena *"El enojo es energía que todavía no encontró su camino"* (13 s). Del blanco sale la zambullida en Hoja.
     - **Las frases:** las tres barreras tienen frases propias en compás de vals (`PhraseLine.OWN`): cuatro compases, cuatro y ocho.
     - Está dentro de la demo (1–45). Prueba: `tools/loop_test.tscn` (`-- 28 miss` pierde las primeras notas).
+- **Capítulo 5, Flor: la oscuridad y el brote.** No estás solo; solo existe este momento. ✅
+  - **En el juego (27/12/2026):**
+    - **41–45, la oscuridad:** la misma de la demo, ahora también en el juego completo (`BuildFlags.DARK_LAST`). Al romper la 45 el caos se ordena y la ballena despierta; en el juego completo la luz no vuelve de golpe con ella.
+    - **46–50, el brote** (`BraidView.shoot`): de la oscuridad sale un tallo verde con la luz en la punta. Al romper la 46 se divide en dos ramas, verde y dorada, y el verde oscuro se va aclarando con cada barrera. En la 48, *"Mira atrás. Has estado construyendo algo"* (`vo_14`, que estaba en la 44 y ahí la tapaba la oscuridad).
+    - **Al romper la 50:** las dos luces se juntan y nace la tercera rama, la azul, que abre la trenza del 6.
+    - **Para probar el juego completo** sin cambiar el build: `-- fullgame` en modo debug. Prueba: `tools/dark_exit_test.tscn`.
+  - **El contador** pasa a claro donde el fondo es oscuro (capítulos 4, 5, 9 y 10).
 - **Capítulo 6, Fruto: la trenza.** Puedes ser más de una cosa a la vez. ✅
   - **En el juego (27/12/2026):** `scripts/world/braid_view.gd` (`BraidView`) y `shaders/grove.gdshader`.
     - **51–60, la trenza:** la luz son tres luces, cada una en la punta de su rama (verde, dorada y azul). Las ramas crecen hacia arriba trenzándose, entre manchas de hoja y sol. Las notas bajan repartidas por las tres, y cada nota acertada hace brotar una hoja en su rama. Cada barrera rota las junta un instante, y la trenza se ensancha con el capítulo. Al entrar, el Padre dice *"Puedes ser más de una cosa a la vez"* (`vo_13`).
@@ -255,7 +262,7 @@ En total son **11 temas**, con **3 nuevos**. Para quedar en 10: que el tema fina
 2. **La voz es el Padre**, el todo. Se descarta la revelación de "la parte de ti que sigue adelante".
 3. **120 niveles**, si cada capítulo trae una experiencia propia y no hay relleno. Si no, 100.
 4. **Pocos temas, reutilizados** (§8).
-5. **La oscuridad de la demo (41–45) queda igual en el juego completo**: hoy solo existe en la demo (`BuildFlags.is_dark`), así que hay que activarla también en el juego completo.
+5. **La oscuridad de la demo (41–45) queda igual en el juego completo**. ✅ (27/12/2026)
 6. **Los saltos y la espiral van en una etapa avanzada**: propuesta en §6 (caps. 10 y 11).
 7. **La duración sale de la cantidad de experiencias, no solo de la dificultad** (§10).
 
@@ -360,7 +367,7 @@ Fuentes: [Benchmarks](https://howtomarketagame.com/benchmarks/) · [El plan de 1
 0. ~~Armar el esqueleto de los 12 capítulos~~ ✅ (11/11/2026, §3).
 1. ~~Llevar el capítulo 10 al juego: el agujero negro, la órbita en espiral, el ave y la caída~~ ✅ (11/11/2026, §6).
 2. Diseñar la forma de cada capítulo que falta (bucle, marea, malla, grietas, saltos, convergencia) y prototipar las nuevas como se hizo con la espiral.
-3. Activar la oscuridad 41–45 en el juego completo.
+3. ~~Activar la oscuridad 41–45 en el juego completo.~~ ✅
 4. Pedir los 3 temas nuevos (verde, azul, final) con prompts como los de la demo.
 5. Escribir las historias 2, 3 y 4 (recuerdos reales).
 6. Rehacer la curva de dificultad por capítulo para 120 barreras y simularla junto con el tiempo de cada experiencia.

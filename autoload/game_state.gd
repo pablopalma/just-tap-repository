@@ -241,8 +241,8 @@ func branch_progress(b: Dictionary) -> float:
 
 
 func fork_count(n: int) -> int:
-	if n < FORK_FROM or n > FORK_TO or (BuildFlags.DEMO and n <= BuildFlags.DEMO_LAST):
-		return 0  # the demo's dark stretch is one line, alone
+	if n < FORK_FROM or n > FORK_TO or n <= BuildFlags.DARK_LAST:
+		return 0  # the dark stretch is one line, alone
 	return 2 if n < FORK_THREE else 3
 
 

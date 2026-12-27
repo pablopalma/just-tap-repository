@@ -96,20 +96,19 @@ func _init() -> void:
 	_button(box, "El color vuelve · azul (b.60)", "edge", 60)
 	_button(box, "El color vuelve · amarillo (b.80)", "edge", 80)
 
-	if BuildFlags.DEMO:
-		_title(box, "Oscuridad (demo, b.%d–%d)" % [BuildFlags.DARK_FROM, BuildFlags.DEMO_LAST])
-		_button(box, "Entra la oscuridad (romper la b.%d)" % (BuildFlags.DARK_FROM - 1), "edge", BuildFlags.DARK_FROM - 1)
-		_button(box, "Jugarla desde el principio (b.%d)" % BuildFlags.DARK_FROM, "jump", BuildFlags.DARK_FROM)
-		_button(box, "En el medio del caos (b.43)", "jump", 43)
-		_button(box, "La última: mandala y ballena (b.%d)" % BuildFlags.DEMO_LAST, "edge", BuildFlags.DEMO_LAST)
-		_button(box, "Temblor", "quake", 0)
-		_button(box, "Ballena celeste", "whale", 0)
+	_title(box, "Oscuridad (b.%d–%d)" % [BuildFlags.DARK_FROM, BuildFlags.DARK_LAST])
+	_button(box, "Entra la oscuridad (romper la b.%d)" % (BuildFlags.DARK_FROM - 1), "edge", BuildFlags.DARK_FROM - 1)
+	_button(box, "Jugarla desde el principio (b.%d)" % BuildFlags.DARK_FROM, "jump", BuildFlags.DARK_FROM)
+	_button(box, "En el medio del caos (b.43)", "jump", 43)
+	_button(box, "La última: mandala y ballena (b.%d)" % BuildFlags.DARK_LAST, "edge", BuildFlags.DARK_LAST)
+	_button(box, "Temblor", "quake", 0)
+	_button(box, "Ballena celeste", "whale", 0)
 
 	_title(box, "Estrellas y ramas")
 	_button(box, "Estrella · 4 luces (b.16)", "jump", 16)
 	_button(box, "Estrella · 6 luces (b.37)", "jump", 37)
-	# In the demo 41–45 are the dark: the first fork shows from 46.
-	var fork2 := BuildFlags.DEMO_LAST + 1 if BuildFlags.DEMO else 41
+	# 41–45 are the dark: the first fork grows from 46.
+	var fork2 := BuildFlags.DARK_LAST + 1
 	_button(box, "Bifurcación en 2 (b.%d)" % fork2, "jump", fork2)
 	_button(box, "Bifurcación en 3 (b.51)", "jump", 51)
 	_button(box, "Unión de las ramas (b.60)", "edge", 60)

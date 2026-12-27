@@ -1,13 +1,18 @@
 class_name BuildFlags
 extends RefCounted
 ## What kind of build this is. The demo ends at DEMO_LAST with its own ending (docs/juego-completo.md §2);
-## the full game goes on to Zones.FINAL. Change DEMO before exporting.
+## the full game goes on to Zones.FINAL. Change DEMO_BUILD before exporting.
 
-const DEMO := true
+const DEMO_BUILD := true
+## What this run is: the build's kind, or the full game in a debug run started with `-- fullgame` (the
+## tests, tools/dark_exit_test.tscn).
+static var DEMO: bool = DEMO_BUILD and not (OS.is_debug_build() and OS.get_cmdline_user_args().has("fullgame"))
 const DEMO_LAST := 45
-## The demo's dark stretch: from here to DEMO_LAST the world crumbles and the background is chaos,
-## until the last barrier breaks and everything settles (docs/juego-completo.md §2).
+## The dark stretch (Flor's first half): from here to DARK_LAST the world crumbles and the background is
+## chaos, until its last barrier breaks and everything settles (docs/juego-completo.md §2). The demo
+## ends there; in the full game the whale leaves and the first green shoot comes up (46–50).
 const DARK_FROM := 41
+const DARK_LAST := 45
 ## The last barriers of the dark break on their own, in one run, while the voice talks about this
 ## moment (Main's "now" cinematic).
 const NOW_BARRIERS := 3
@@ -41,12 +46,12 @@ const STEAM_URL := ""
 
 
 static func is_dark(n: int) -> bool:
-	return DEMO and n >= DARK_FROM and n <= DEMO_LAST
+	return n >= DARK_FROM and n <= DARK_LAST
 
 
 ## The first barrier of the "now" cinematic.
 static func now_from() -> int:
-	return DEMO_LAST - NOW_BARRIERS + 1
+	return DARK_LAST - NOW_BARRIERS + 1
 
 
 static func last_barrier() -> int:
