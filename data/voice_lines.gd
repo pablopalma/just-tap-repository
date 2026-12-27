@@ -130,6 +130,10 @@ const SPOKEN_ONLY := [8, 29]
 ## Completing zone z (1..9); zone 10 is the ending.
 const ON_ZONE := {1: "03", 2: "06", 3: "09", 4: "12", 5: "15", 6: "18", 7: "21", 8: "24", 9: "27"}
 
+## Zones whose line opens what comes next, so it waits for the chapter's ending (Main._after_zone): 6's
+## "it hurts a little" is for the sea, not for the ripe fruit.
+const AFTER_ENDING := [6]
+
 ## First time stuck in each chapter (0 grey .. 4 yellow).
 const ON_STUCK := ["05", "11", "17", "23", "29"]
 

@@ -134,7 +134,7 @@ func _on_gate_broken(n: int) -> void:
 
 
 func _on_zone_completed(z: int) -> void:
-	if VoiceLines.ON_ZONE.has(z):
+	if VoiceLines.ON_ZONE.has(z) and not z in VoiceLines.AFTER_ENDING:
 		say(VoiceLines.ON_ZONE[z])
 
 

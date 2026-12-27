@@ -115,6 +115,11 @@ const LOOP_ZONE := 3
 const LOOP_FROM := 28
 var loop: LoopView
 var _loop_end := false
+## Fruto's chapter: the braid, three branches growing at once with the notes among them; breaking the
+## last, they weave a flower and the light ripens in it (scripts/world/braid_view.gd).
+const BRAID_ZONE := 6
+var braid: BraidView
+var _braid_end := false
 ## Bosque's chapter: the tide, the waves breathing, growing and calming; breaking the last, the tide
 ## goes out and shows the giant turtle buried in the sand (scripts/world/tide_view.gd).
 const TIDE_ZONE := 7
@@ -275,6 +280,8 @@ func _build() -> void:
 				monument.tap(true)
 			if loop:
 				loop.tap(true)
+			if braid:
+				braid.tap(true)
 			if tide:
 				tide.tap(true)
 			if sky:
@@ -695,8 +702,9 @@ func _process(delta: float) -> void:
 			and (warmup == null or warmup.phase == 1) and prologue == null and _pano <= 0.0
 		phrase_line.lesson = warmup != null and warmup.phase == 1
 		phrase_line.owns_air = warmup == null and prologue == null and not BuildFlags.is_dark(GameState.stage) \
-			and not GameState.finished and not _hole_fall and not _monument_end and not _loop_end and not _tide_end and not _sky_end and not _dawn_end and not _home_end   # the cinematics have the theme
+			and not GameState.finished and not _hole_fall and not _monument_end and not _loop_end and not _braid_end and not _tide_end and not _sky_end and not _dawn_end and not _home_end   # the cinematics have the theme
 	_tend_loop(delta)
+	_tend_braid(delta)
 	_tend_tide(delta)
 	_tend_sky(delta)
 	_tend_monument(delta)
@@ -940,13 +948,64 @@ func _drop_loop() -> void:
 		loop = null
 
 
+# --- The braid (chapter 6) ---------------------------------------------------
+
+## The braid comes in once the dive into its chapter is over and goes when the game leaves it (a jump).
+func _tend_braid(delta: float) -> void:
+	if _braid_end:
+		return
+	var want: bool = phrase_line != null and cinematics_enabled and Zones.of(GameState.stage) == BRAID_ZONE \
+		and GameState.running and not GameState.finished and not droste.is_playing() and mode != Mode.INTRO
+	if want and braid == null:
+		braid = BraidView.new()
+		braid.layer = HOLE_LAYER
+		braid.climb = _chapter_k(BRAID_ZONE)
+		braid.notes = phrase_line.upcoming
+		braid.ripened.connect(_on_braid_ripened)
+		add_child(braid)
+		Narrator.say("13")
+	if braid == null:
+		return
+	braid.shown = move_toward(braid.shown, 1.0 if want else 0.0, delta / HOLE_FADE)
+	if want:
+		braid.climb = _chapter_k(BRAID_ZONE)
+	elif braid.shown <= 0.0:
+		_drop_braid()
+
+
+## The chapter's last barrier broken: the branches weave the flower. The game waits and the HUD steps back.
+func _braid_ending() -> void:
+	_braid_end = true
+	GameState.cinematic = true
+	braid.shown = 1.0
+	braid.bloom()
+	create_tween().tween_property(hud, "modulate:a", 0.0, 2.0)
+
+
+## The light is ripe in its flower: the chapter's end goes on (the dive into Bosque, the blue coming back).
+func _on_braid_ripened() -> void:
+	_flash(1.0, 3.5)
+	_drop_braid()
+	_braid_end = false
+	GameState.cinematic = false
+	create_tween().tween_property(hud, "modulate:a", 1.0, 2.0).set_delay(2.0)
+	_after_zone(BRAID_ZONE)
+	_return_colour()
+
+
+func _drop_braid() -> void:
+	if braid:
+		braid.queue_free()
+		braid = null
+
+
 # --- The tide (chapter 7) ----------------------------------------------------
 
 ## The tide comes in once the dive into its chapter is over and goes when the game leaves it (a jump).
 func _tend_tide(delta: float) -> void:
 	if _tide_end:
 		return
-	var want: bool = Zones.of(GameState.stage) == TIDE_ZONE and GameState.running and not GameState.finished 		and not droste.is_playing() and mode != Mode.INTRO
+	var want: bool = Zones.of(GameState.stage) == TIDE_ZONE and GameState.running and not GameState.finished 		and not droste.is_playing() and mode != Mode.INTRO and braid == null
 	if want and tide == null:
 		tide = TideView.new()
 		tide.layer = HOLE_LAYER
@@ -1295,6 +1354,11 @@ func _on_hole_through() -> void:
 	GameState.cinematic = false
 	create_tween().tween_property(hud, "modulate:a", 1.0, 2.0).set_delay(2.0)
 	_after_zone(HOLE_ZONE)
+	_return_colour()
+
+
+## The colour that waited for a chapter's ending comes back once it is over.
+func _return_colour() -> void:
 	if _hole_colour >= 0:
 		var idx := _hole_colour
 		_hole_colour = -1
@@ -1443,6 +1507,8 @@ func _on_gate_broken(n: int) -> void:
 		monument.crack()
 	if loop and Zones.of(n) == LOOP_ZONE and n % 10 != 0:
 		loop.break_ring()
+	if braid and Zones.of(n) == BRAID_ZONE and n % 10 != 0:
+		braid.knot()
 	if tide and Zones.of(n) == TIDE_ZONE:
 		tide.swell()
 	if sky and Zones.of(n) == SKY_ZONE and n % 10 != 0:
@@ -1462,6 +1528,9 @@ func _on_zone_completed(z: int) -> void:
 		return
 	if z == LOOP_ZONE and loop and cinematics_enabled:
 		_loop_ending()
+		return
+	if z == BRAID_ZONE and braid and cinematics_enabled:
+		_braid_ending()
 		return
 	if z == TIDE_ZONE and tide and cinematics_enabled:
 		_tide_ending()
@@ -1485,6 +1554,8 @@ func _on_zone_completed(z: int) -> void:
 
 ## A zone's end: the dive into the next, or (into the dark, or a director's cut) the pull back.
 func _after_zone(z: int) -> void:
+	if z in VoiceLines.AFTER_ENDING:
+		Narrator.say(VoiceLines.ON_ZONE[z])
 	_mark_pending(z)
 	if BuildFlags.DROSTE and cinematics_enabled and not BuildFlags.is_dark(z * 10 + 1):
 		_begin_droste(z)
@@ -1513,7 +1584,7 @@ func _after_zone(z: int) -> void:
 
 
 func _on_chapter_unlocked(idx: int) -> void:
-	if _hole_fall:
+	if _hole_fall or _braid_end:
 		_hole_colour = idx
 		return
 	var col := Palette.chapter_color(idx)
@@ -1553,6 +1624,8 @@ func _on_split_burst(pos: Vector2, _count: int) -> void:
 
 ## The last join: every branch back into one line.
 func _on_join_burst(pos: Vector2) -> void:
+	if braid:
+		return   # the braid has its own ending
 	for i in 3:
 		fx.ring(pos, Palette.GOLD, 100.0 + i * 50.0, 1.6)
 	colour_wave.pass_wave(pos, Palette.GOLD)
@@ -1691,6 +1764,10 @@ func _dev_jump(n: int) -> void:
 		_loop_end = false
 		GameState.cinematic = false
 	_drop_loop()
+	if _braid_end:
+		_braid_end = false
+		GameState.cinematic = false
+	_drop_braid()
 	if _tide_end:
 		_tide_end = false
 		GameState.cinematic = false
