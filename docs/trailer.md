@@ -1,3 +1,26 @@
+# Tráiler v7 (27/12/2026): el juego entero, con subtítulos en español
+
+88,5 s, 1080p a 30 fps. La voz del Padre y la de la Madre van en inglés, que es la única grabación que hay, y los subtítulos en español, quemados sobre la misma banda de papel del juego. Suena una sola pieza, *What Breaks, Returns*, desde su segundo 40.
+
+| Tiempo | Imagen | Subtítulo |
+|---|---|---|
+| 0–8 s | Semilla: la línea, los toques, las primeras barreras | *Esta es la historia de un día gris. / Tal vez… uno como el tuyo.* |
+| 8–14,5 s | Raíz | *No empieza con nada grande. / Solo un toque. / Y después… otro.* |
+| 14,5–24,2 s | Tallo: la espiral; el anillo se rompe y se cierra otro | *Vuelve y vuelve, ¿no?* |
+| 24,2–30,2 s | El anillo se abre en pétalos | *El enojo es energía… / …que todavía no encontró su camino.* |
+| 30,2–36 s | Bosque: la tortuga bajo la arena | *Está bien estar triste… / …y seguir al mismo tiempo.* |
+| 36–42 s | Cielo: las nubes se abren | *Respira… / …y suéltalo.* |
+| 42–47,3 s | Noche: la Madre se rompe en el golpe de la música (44 s) | *Hay días que se desarman. / Y tú sigues tocando igual.* |
+| 47,3–55,4 s | La Madre de pie, con la luz en la mano | *Y las grietas que tanto dolieron… / …son las que ahora brillan.* |
+| 55,4–60,4 s | La ballena | *Pero no estás solo en esto.* |
+| 60,4–72,2 s | Estrella: el agujero negro, la caída, el mandala dorado | — |
+| 72,2–80 s | Alba y Luz: sale el sol, el camino a casa | *Y de a poco… / …todo encuentra su lugar.* |
+| 80–88,5 s | **just tap** · demo gratis en itch.io, en el silencio de la canción | *Si tuviste un mal día… / …solo toca.* |
+
+**Generar:** `tools/trailer_shot.tscn` graba cada toma sin HUD, títulos ni subtítulos (la lista está en `SHOOT`, en `tools/trailer_v7.py`), y `python tools/trailer_v7.py` monta todo en `Builds/trailer/v7/`. Con `clean` sale la versión sin subtítulos quemados, para subir junto con el `.srt`.
+
+---
+
 # Tráiler de la demo (57 s)
 
 El tráiler sale del propio juego: `tools/trailer.tscn` reproduce esta secuencia y Godot la graba con Movie Maker (60 fps fijos, con audio). Así se puede regenerar idéntico después de cada cambio.
